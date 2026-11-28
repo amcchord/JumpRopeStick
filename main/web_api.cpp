@@ -37,6 +37,7 @@ extern WiFiManager g_wifiManager;
 static const size_t BLOB_SAMPLES_PER_CHUNK = 32;
 static const size_t OTA_CHUNK = 4096;
 static const size_t PARAMS_BODY_MAX = 2048;
+static const uint32_t TELEMETRY_DEFAULT_MAX = 600;
 
 static Sample* s_blobBuf = nullptr;    // PSRAM, BLOB_SAMPLES_PER_CHUNK samples
 static uint8_t* s_otaBuf = nullptr;    // PSRAM, OTA_CHUNK bytes
@@ -267,8 +268,9 @@ static esp_err_t apiTelemetryHandler(httpd_req_t* req) {
     if (s_blobBuf == nullptr) {
         return sendJsonError(req, "503 Service Unavailable", ST_FAILED, "no buffer");
     }
+    // max defaults to 600 samples (6 s); max=0 asks for everything retained.
     uint32_t since = queryU32(req, "since", 0);
-    uint32_t max = queryU32(req, "max", 0);
+    uint32_t max = queryU32(req, "max", TELEMETRY_DEFAULT_MAX);
     uint32_t oldest = g_telemetry.oldestSeq();
     uint32_t newest = g_telemetry.newestSeq();
     uint32_t first = 0;
@@ -340,10 +342,8 @@ static esp_err_t apiEventsHandler(httpd_req_t* req) {
             w.jsonNumber(e.ev.a);
             w.puts(",\"b\":");
             w.jsonNumber(e.ev.b);
-            if (e.textLen > 0) {
-                w.puts(",\"text\":");
-                w.jsonString(e.text, e.textLen);
-            }
+            w.puts(",\"text\":");
+            w.jsonString(e.text, e.textLen);
             w.puts("}");
             firstItem = false;
             since = e.ev.index;
@@ -393,10 +393,13 @@ static esp_err_t apiParamsPostHandler(httpd_req_t* req) {
         return sendJsonError(req, "400 Bad Request", ST_BAD_ARG, "expected a JSON object {name: value}");
     }
 
-    setCommonHeaders(req, "application/json");
-    ChunkWriter w(req);
-    w.puts("[");
-    bool firstItem = true;
+    // Apply first, then answer with the same array shape as GET /api/params
+    // (updated params only). Rejected names are logged and listed in the
+    // X-JRS-Rejected header; if nothing could be applied the answer is 400.
+    uint16_t updated[PARAM_COUNT];
+    size_t nUpdated = 0;
+    char rejected[160] = {0};
+    size_t rejLen = 0;
     for (JsonPair kv : doc.as<JsonObject>()) {
         const char* name = kv.key().c_str();
         const ParamDef* d = ParamRegistry::defByName(name);
@@ -407,20 +410,39 @@ static esp_err_t apiParamsPostHandler(httpd_req_t* req) {
                      ? g_params.set(d->id, kv.value().as<float>(), &applied)
                      : ST_BAD_ARG;
         }
-        if (!firstItem) {
-            w.puts(",");
-        }
-        firstItem = false;
         if (st == ST_OK) {
             recordEvent(telemetry::EV_PARAM_SET, (float)d->id, applied, d->name);
             LOG_INFO(TAG, "Param %s = %.4f (WiFi)", d->name, applied);
-            writeParamJson(w, *d);
+            bool seen = false;
+            for (size_t i = 0; i < nUpdated; i++) {
+                seen = seen || updated[i] == d->id;
+            }
+            if (!seen && nUpdated < PARAM_COUNT) {
+                updated[nUpdated++] = d->id;
+            }
         } else {
-            w.puts("{\"name\":");
-            w.jsonString(name, strlen(name));
-            w.printf(",\"status\":%u,\"error\":\"%s\"}", st,
-                     st == ST_UNKNOWN_PARAM ? "unknown param" : (st == ST_NOT_ALLOWED ? "read-only" : "bad value"));
+            LOG_WARN(TAG, "Param %s rejected (status %u)", name, st);
+            int n = snprintf(rejected + rejLen, sizeof(rejected) - rejLen, "%s%s", rejLen ? "," : "", name);
+            if (n > 0 && rejLen + (size_t)n < sizeof(rejected)) {
+                rejLen += (size_t)n;
+            }
         }
+    }
+    if (nUpdated == 0 && rejLen > 0) {
+        httpd_resp_set_hdr(req, "X-JRS-Rejected", rejected);
+        return sendJsonError(req, "400 Bad Request", ST_UNKNOWN_PARAM, "no param applied (unknown name or bad value)");
+    }
+    setCommonHeaders(req, "application/json");
+    if (rejLen) {
+        httpd_resp_set_hdr(req, "X-JRS-Rejected", rejected);
+    }
+    ChunkWriter w(req);
+    w.puts("[");
+    for (size_t i = 0; i < nUpdated; i++) {
+        if (i) {
+            w.puts(",");
+        }
+        writeParamJson(w, *ParamRegistry::defById(updated[i]));
     }
     w.puts("]");
     w.finish();

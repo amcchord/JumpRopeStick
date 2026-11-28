@@ -104,6 +104,10 @@ public:
     static constexpr int MAX_JOB_MSGS_PER_PUMP = 8;
     static constexpr int MAX_EVENTS_PER_PUMP = 4;
     static constexpr int MAX_LOGS_PER_PUMP = 4;
+    // While e-stopped, fire-and-forget motion commands are answered with
+    // ACK(ST_ESTOPPED) at most this often per second (hosts use it to notice
+    // the latch); further rejections in the same second are silent.
+    static constexpr uint32_t MAX_ESTOP_ACKS_PER_S = 10;
 
     // `streaming` = transport supports unsolicited messages (BLE). The WiFi
     // /api/link session is request/response only.
@@ -164,6 +168,8 @@ private:
     uint32_t _lastStatusMs = 0;
     bool _statusSentOnce = false;
     uint16_t _txSeq = 0;        // seq for unsolicited messages
+    uint32_t _estopAckWindowMs = 0;
+    uint32_t _estopAcksInWindow = 0;
 
     struct DumpJob {
         bool active = false;

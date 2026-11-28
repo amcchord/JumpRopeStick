@@ -253,6 +253,27 @@ TEST(link_estop_source_and_idempotent_repeats) {
     }
 }
 
+TEST(link_estopped_acks_rate_limited) {
+    Fx f;
+    f.action(ACT_ESTOP, 0, 0, 1);
+    f.out.clear();
+    for (uint16_t i = 0; i < 25; i++) f.send(makeMsg(MSG_HEARTBEAT, (uint16_t)(100 + i)));
+    auto acks = f.out.ofType(MSG_ACK);
+    CHECK_EQ(acks.size(), (size_t)LinkSession::MAX_ESTOP_ACKS_PER_S);
+    CHECK_EQ(hdr(acks[0]).seq, 100);
+    CHECK_EQ(payloadOf<AckPayload>(acks[0]).status, ST_ESTOPPED);
+    // actions are always answered
+    f.action(ACT_BALANCE_START, 0, 0, 200);
+    CHECK_EQ(f.lastAck().status, ST_ESTOPPED);
+    CHECK_EQ(hdr(*f.out.last()).seq, 200);
+    // next second: answered again
+    f.robot.now += 1000;
+    f.out.clear();
+    f.send(makeMsg(MSG_HEARTBEAT, 300));
+    CHECK_EQ(f.lastAck().status, ST_ESTOPPED);
+    CHECK_EQ(hdr(*f.out.last()).seq, 300);
+}
+
 TEST(link_actions_map_to_robot_and_record_events) {
     Fx f;
     f.action(ACT_BALANCE_START, 0, 0, 1);

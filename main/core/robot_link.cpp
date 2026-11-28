@@ -76,6 +76,8 @@ void LinkSession::reset() {
     _lastStatusMs = 0;
     _statusSentOnce = false;
     _txSeq = 0;
+    _estopAckWindowMs = 0;
+    _estopAcksInWindow = 0;
     _dump = DumpJob();
     _list = ListJob();
     _evReplay = EventReplayJob();
@@ -145,6 +147,18 @@ bool LinkSession::takeMotion(uint8_t forType, uint16_t seq) {
         st = _robot.arbiter().motion(_source, _robot.nowMs(), (uint32_t)_robot.params().getInt(P_LINK_HOLDOFF_MS));
     }
     if (st != ST_OK) {
+        bool fireAndForget = forType != MSG_ACTION;
+        if (st == ST_ESTOPPED && fireAndForget) {
+            uint32_t now = _robot.nowMs();
+            if (now - _estopAckWindowMs >= 1000) {
+                _estopAckWindowMs = now;
+                _estopAcksInWindow = 0;
+            }
+            if (_estopAcksInWindow >= MAX_ESTOP_ACKS_PER_S) {
+                return false;
+            }
+            _estopAcksInWindow++;
+        }
         ack(forType, seq, st);
         return false;
     }
