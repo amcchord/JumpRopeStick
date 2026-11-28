@@ -1,7 +1,12 @@
-# JumpRopeStick Custom Partition Table
-# Fits in 4MB flash minimum (works with 8MB too)
-# Name,   Type, SubType, Offset,  Size, Flags
-nvs,      data, nvs,     0x9000,  0x6000,
-phy_init, data, phy,     0xf000,  0x1000,
-factory,  app,  factory, 0x10000, 0x300000,
-coredump, data, coredump,0x310000,0x10000,
+# JumpRopeStick partition table (8 MB flash): two OTA app slots + rollback.
+# nvs keeps its historical offset/size so saved settings survive the change.
+# The FIRST flash with this table must be over USB (bootloader + table +
+# otadata); after that, firmware can be updated over WiFi or the BLE link.
+# Name,   Type, SubType,  Offset,   Size,     Flags
+nvs,      data, nvs,      0x9000,   0x6000,
+otadata,  data, ota,      0xf000,   0x2000,
+phy_init, data, phy,      0x11000,  0x1000,
+ota_0,    app,  ota_0,    0x20000,  0x300000,
+ota_1,    app,  ota_1,    0x320000, 0x300000,
+coredump, data, coredump, 0x620000, 0x10000,
+storage,  data, spiffs,   0x630000, 0x1D0000,

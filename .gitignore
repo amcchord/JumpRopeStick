@@ -6,6 +6,7 @@
 sdkconfig.old
 sdkconfig
 sdkconfig.m5stickc-plus2
+sdkconfig.m5stickc-plus2-ota
 build/
 cmake-build-*/
 
