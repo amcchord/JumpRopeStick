@@ -84,6 +84,10 @@ public:
     }
 };
 
+// Seqs 0xFF00-0xFFFF are reserved for messages the Core2 bridge originates
+// (its on-screen E-STOP / clear, the GET_INFO after every connect).
+constexpr uint16_t BRIDGE_SEQ_FIRST = 0xFF00;
+
 // Apply a param change and record EV_PARAM_SET (text = name). Returns Status.
 uint8_t setParamRecorded(RobotApi& robot, uint16_t id, float value, float* applied);
 

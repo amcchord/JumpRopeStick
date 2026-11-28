@@ -447,17 +447,20 @@ void LinkSession::onAction(const uint8_t* msg, size_t len, uint16_t seq) {
     const uint32_t now = _robot.nowMs();
     ControlArbiter& arb = _robot.arbiter();
     uint8_t st = ST_OK;
+    bool repeat = false;  // ESTOP while latched / CLEAR while clear: ACK only
 
     switch (a.action) {
         case ACT_ESTOP: {
-            uint8_t src = 0;  // 0 = link (default), 1 = bridge screen, 2 = gamepad, 3 = internal
-            if (isfinite(a.arg0) && a.arg0 >= 0.0f && a.arg0 <= 3.0f) {
-                src = (uint8_t)a.arg0;
-            }
+            // EV_ESTOP source: 1 = bridge screen (bridge-originated seq range
+            // or arg0 == 1), otherwise 0 = link. Repeats are idempotent (the
+            // bridge resends until it sees this ACK).
+            uint8_t src = (seq >= BRIDGE_SEQ_FIRST || a.arg0 == 1.0f) ? 1 : 0;
+            repeat = arb.estopped();
             arb.estop(src, now);
             break;
         }
         case ACT_CLEAR_ESTOP:
+            repeat = !arb.estopped();
             arb.clearEstop(now);
             break;
         case ACT_RELEASE:
@@ -493,7 +496,7 @@ void LinkSession::onAction(const uint8_t* msg, size_t len, uint16_t seq) {
             st = ST_BAD_ARG;
             break;
     }
-    if (st == ST_OK) {
+    if (st == ST_OK && !repeat) {
         _robot.events().record(telemetry::EV_ACTION, (float)a.action, isfinite(a.arg0) ? a.arg0 : 0.0f, now);
     }
     ack(MSG_ACTION, seq, st, a.action);

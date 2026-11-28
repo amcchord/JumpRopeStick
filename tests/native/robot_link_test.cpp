@@ -204,6 +204,55 @@ TEST(link_estop_blocks_motion_until_cleared) {
     CHECK(found);
 }
 
+TEST(link_estop_source_and_idempotent_repeats) {
+    auto estopEvents = [](rt::FakeRobot& r) {
+        std::vector<EventEntry> out;
+        EventEntry e[64];
+        size_t n = r.eventsRing.copySince(0, e, 64);
+        for (size_t i = 0; i < n; i++)
+            if (e[i].ev.code == telemetry::EV_ESTOP) out.push_back(e[i]);
+        return out;
+    };
+    {
+        Fx f;  // plain link e-stop
+        f.action(ACT_ESTOP, 0.0f, 0, 5);
+        CHECK_EQ(hdr(*f.out.last()).seq, 5);
+        auto ev = estopEvents(f.robot);
+        CHECK_EQ(ev.size(), (size_t)1);
+        CHECK_EQ(ev[0].ev.a, 0.0f);
+    }
+    {
+        Fx f;  // bridge screen: seq in the bridge range, resent every 250 ms
+        for (int i = 0; i < 4; i++) {
+            f.action(ACT_ESTOP, 1.0f, 0, (uint16_t)(0xFF10 + i));
+            CHECK_EQ(f.lastAck().status, ST_OK);
+            CHECK_EQ(f.lastAck().for_type, MSG_ACTION);
+            CHECK_EQ(hdr(*f.out.last()).seq, 0xFF10 + i);  // every repeat is ACKed
+        }
+        auto ev = estopEvents(f.robot);
+        CHECK_EQ(ev.size(), (size_t)1);  // one EV_ESTOP per latch
+        CHECK_EQ(ev[0].ev.a, 1.0f);
+        EventEntry all[64];
+        size_t n = f.robot.eventsRing.copySince(0, all, 64);
+        int actions = 0;
+        for (size_t i = 0; i < n; i++)
+            if (all[i].ev.code == telemetry::EV_ACTION) actions++;
+        CHECK_EQ(actions, 1);  // repeats are ACKed but not re-recorded
+        f.action(ACT_CLEAR_ESTOP, 1.0f, 0, 0xFF20);
+        CHECK_EQ(f.lastAck().status, ST_OK);
+        CHECK_EQ(hdr(*f.out.last()).seq, 0xFF20);
+        CHECK(!f.robot.arb.estopped());
+    }
+    {
+        Fx f;  // bridge seq range alone marks the bridge as source
+        f.action(ACT_ESTOP, 0.0f, 0, 0xFF00);
+        CHECK_EQ(estopEvents(f.robot)[0].ev.a, 1.0f);
+        Fx g;  // other arg0 values -> link
+        g.action(ACT_ESTOP, 2.0f, 0, 7);
+        CHECK_EQ(estopEvents(g.robot)[0].ev.a, 0.0f);
+    }
+}
+
 TEST(link_actions_map_to_robot_and_record_events) {
     Fx f;
     f.action(ACT_BALANCE_START, 0, 0, 1);
