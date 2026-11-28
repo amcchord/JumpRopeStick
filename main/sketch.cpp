@@ -31,6 +31,7 @@
 #include "self_right.h"
 #include "nose_down.h"
 #include "loop_stats.h"
+#include "robot_platform.h"
 
 #include "esp_coexist.h"
 
@@ -73,6 +74,9 @@ void setup() {
     M5.begin(cfg);
 
     LOG_INFO("Main", "M5Unified initialized");
+
+    // Runtime params (defaults = config.h; saved values from NVS)
+    paramsBegin();
 
     // Capture IMU reference orientation (robot is flat and level at boot)
     imuBegin();

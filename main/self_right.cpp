@@ -7,6 +7,9 @@
 #include "debug_log.h"
 #include "controller_manager.h"
 #include "arm_control.h"
+#include "robot_platform.h"
+
+using namespace jrs::robot;
 
 // ---------------------------------------------------------------------------
 // Self-righting state machine (Select button)
@@ -40,26 +43,26 @@ void processSelfRight() {
         case SR_IDLE:
             if (selectPressed) {
                 // Command arms to prep position ("Up" -- touches ground when inverted)
-                commandArms(SELF_RIGHT_PREP_POS, SELF_RIGHT_PREP_POS);
+                commandArms(paramF(P_SR_PREP_POS), paramF(P_SR_PREP_POS));
                 s_selfRightMs = now;
                 s_selfRightState = SR_PREP;
-                LOG_INFO("SelfRight", "Starting -- arms to prep (%.2f)", SELF_RIGHT_PREP_POS);
+                LOG_INFO("SelfRight", "Starting -- arms to prep (%.2f)", paramF(P_SR_PREP_POS));
             }
             break;
 
         case SR_PREP:
-            if (now - s_selfRightMs >= SELF_RIGHT_PREP_MS) {
+            if (now - s_selfRightMs >= (unsigned long)paramI(P_SR_PREP_MS)) {
                 // Arms are in position, now push + drive forward
-                commandArms(SELF_RIGHT_PUSH_POS, SELF_RIGHT_PUSH_POS);
+                commandArms(paramF(P_SR_PUSH_POS), paramF(P_SR_PUSH_POS));
                 s_selfRightMs = now;
                 s_selfRightState = SR_PUSH;
                 LOG_INFO("SelfRight", "Pushing -- arms to %.2f (arms only)",
-                         SELF_RIGHT_PUSH_POS);
+                         paramF(P_SR_PUSH_POS));
             }
             break;
 
         case SR_PUSH:
-            if (now - s_selfRightMs >= SELF_RIGHT_PUSH_MS) {
+            if (now - s_selfRightMs >= (unsigned long)paramI(P_SR_PUSH_MS)) {
                 s_selfRightState = SR_DONE;
                 LOG_INFO("SelfRight", "Push complete, resetting");
             }

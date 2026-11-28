@@ -12,6 +12,9 @@
 #include "config.h"
 #include "debug_log.h"
 #include "controller_manager.h"
+#include "robot_platform.h"
+
+using namespace jrs::robot;
 
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -257,8 +260,8 @@ void DriveManager::driveTaskFunc(void* param) {
             }
 
             // Apply expo curve to both axes independently
-            throttle = applyExpo(throttle, DRIVE_EXPO);
-            turn     = applyExpo(turn, DRIVE_EXPO);
+            throttle = applyExpo(throttle, paramF(P_DRIVE_EXPO));
+            turn     = applyExpo(turn, paramF(P_DRIVE_EXPO));
 
             // Arcade mix: differential drive
             // Turn is subtracted from left, added to right so that
@@ -273,8 +276,8 @@ void DriveManager::driveTaskFunc(void* param) {
             // Speed mode: default is slow (30%), hold R1 for full speed
             bool fastMode = (activeCtrl->buttons & BUTTON_SHOULDER_R) != 0;
             if (!fastMode) {
-                leftDrive  *= DRIVE_SLOW_MODE_SCALE;
-                rightDrive *= DRIVE_SLOW_MODE_SCALE;
+                leftDrive  *= paramF(P_DRIVE_SLOW_SCALE);
+                rightDrive *= paramF(P_DRIVE_SLOW_SCALE);
             }
 
         }
@@ -282,8 +285,8 @@ void DriveManager::driveTaskFunc(void* param) {
         // Apply exponential smoothing (low-pass filter).
         // When no controller is connected, leftDrive/rightDrive are 0 and the
         // filter naturally decays the output toward stop.
-        smoothedLeft  += DRIVE_SMOOTHING * (leftDrive  - smoothedLeft);
-        smoothedRight += DRIVE_SMOOTHING * (rightDrive - smoothedRight);
+        smoothedLeft  += paramF(P_DRIVE_SMOOTHING) * (leftDrive  - smoothedLeft);
+        smoothedRight += paramF(P_DRIVE_SMOOTHING) * (rightDrive - smoothedRight);
 
         // Convert smoothed values to servo pulse widths
         leftUs  = driveToMicroseconds(smoothedLeft);

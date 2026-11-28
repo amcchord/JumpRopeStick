@@ -9,6 +9,9 @@
 #include "motor_manager.h"
 #include "robstride_protocol.h"
 #include "settings_manager.h"
+#include "robot_platform.h"
+
+using namespace jrs::robot;
 
 extern MotorManager g_motorManager;
 extern SettingsManager g_settingsManager;
@@ -595,7 +598,7 @@ void processStickControl() {
 
     // Accumulate base position from Y-axis jog
     if (ly != 0) {
-        g_armBasePosition += (ly / 512.0f) * STICK_MAX_JOG_RAD_S * dt;
+        g_armBasePosition += (ly / 512.0f) * paramF(P_STICK_MAX_JOG) * dt;
     }
 
     // Compute positional difference from X-axis with deadband rescale + expo
@@ -610,7 +613,7 @@ void processStickControl() {
         }
         // Apply expo: blend linear and cubic for fine control near center
         float cubic = rescaled * rescaled * rescaled;
-        float expoOut = (1.0f - DRIVE_EXPO) * rescaled + DRIVE_EXPO * cubic;
+        float expoOut = (1.0f - paramF(P_DRIVE_EXPO)) * rescaled + paramF(P_DRIVE_EXPO) * cubic;
         // Restore sign
         if (lx < 0) {
             normLx = -expoOut;

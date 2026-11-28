@@ -8,6 +8,15 @@
 #include "controller_manager.h"
 #include "arm_control.h"
 #include "imu.h"
+#include "robot_platform.h"
+
+using namespace jrs::robot;
+
+// Tuning values are runtime params (main/core/robot_params.cpp); defaults are
+// the config.h ND_* / SELF_RIGHT_* constants. The balance pose is
+// nd.bal_l/r plus the host-adjustable offset nd.offset_l/r (default 0).
+static inline float ndBalanceLeft() { return paramF(P_ND_BAL_L) + paramF(P_ND_OFFSET_L); }
+static inline float ndBalanceRight() { return paramF(P_ND_BAL_R) + paramF(P_ND_OFFSET_R); }
 
 // ---------------------------------------------------------------------------
 // Nose-down balance state machine (X button)
@@ -63,14 +72,14 @@ void processNoseDown() {
             if (xPressed) {
                 if (g_isUpsideDown) {
                     // Need to self-right first before tipping
-                    commandArms(SELF_RIGHT_PREP_POS, SELF_RIGHT_PREP_POS);
+                    commandArms(paramF(P_SR_PREP_POS), paramF(P_SR_PREP_POS));
                     s_ndSrSub = NDSR_PREP;
                     s_ndSrMs = now;
                     s_noseDownState = ND_SELF_RIGHTING;
                     LOG_INFO("NoseDown", "Starting from upside-down -- self-righting first");
                 } else {
                     // Already level, go straight to tipping (arms only, no drive)
-                    commandArms(ND_TIP_LEFT, ND_TIP_RIGHT);
+                    commandArms(paramF(P_ND_TIP_L), paramF(P_ND_TIP_R));
                     s_noseDownMs = now;
                     s_pitchConfirmCount = 0;
                     s_noseDownState = ND_TIPPING;
@@ -84,22 +93,22 @@ void processNoseDown() {
             // Reuse self-right arm sweep logic as a sub-state
             switch (s_ndSrSub) {
                 case NDSR_PREP:
-                    if (now - s_ndSrMs >= SELF_RIGHT_PREP_MS) {
-                        commandArms(SELF_RIGHT_PUSH_POS, SELF_RIGHT_PUSH_POS);
+                    if (now - s_ndSrMs >= (unsigned long)paramI(P_SR_PREP_MS)) {
+                        commandArms(paramF(P_SR_PUSH_POS), paramF(P_SR_PUSH_POS));
                         s_ndSrMs = now;
                         s_ndSrSub = NDSR_PUSH;
                         LOG_INFO("NoseDown", "Self-right: pushing");
                     }
                     break;
                 case NDSR_PUSH:
-                    if (now - s_ndSrMs >= SELF_RIGHT_PUSH_MS) {
+                    if (now - s_ndSrMs >= (unsigned long)paramI(P_SR_PUSH_MS)) {
                         s_ndSrSub = NDSR_DONE;
                         LOG_INFO("NoseDown", "Self-right: push done");
                     }
                     break;
                 case NDSR_DONE:
                     // Now level -- transition to tipping (arms only, no drive)
-                    commandArms(ND_TIP_LEFT, ND_TIP_RIGHT);
+                    commandArms(paramF(P_ND_TIP_L), paramF(P_ND_TIP_R));
                     s_noseDownMs = now;
                     s_pitchConfirmCount = 0;
                     s_noseDownState = ND_TIPPING;
@@ -119,18 +128,18 @@ void processNoseDown() {
             if (now - s_lastTipLogMs >= 500) {
                 s_lastTipLogMs = now;
                 LOG_INFO("NoseDown", "Tipping: pitch=%.1f deg, confirm=%d/%d, elapsed=%lu ms",
-                         pitchDeg, s_pitchConfirmCount, ND_PITCH_CONFIRM_COUNT, tipElapsed);
+                         pitchDeg, s_pitchConfirmCount, (int)paramI(P_ND_CONFIRM_COUNT), tipElapsed);
             }
 
             // Ignore pitch readings during settle period (arm jolt creates accel spikes)
-            if (tipElapsed < ND_TIP_SETTLE_MS) {
+            if (tipElapsed < (unsigned long)paramI(P_ND_SETTLE_MS)) {
                 break;
             }
 
             // Require sustained nose-down pitch above threshold (not just a single spike)
-            if (pitchDeg > ND_PITCH_ENGAGED_DEG) {
+            if (pitchDeg > paramF(P_ND_ENGAGE_DEG)) {
                 s_pitchConfirmCount++;
-                if (s_pitchConfirmCount >= ND_PITCH_CONFIRM_COUNT) {
+                if (s_pitchConfirmCount >= (int)paramI(P_ND_CONFIRM_COUNT)) {
                     // Confirmed! Start PID balance (arms only, no drive)
                     s_balanceStartMs = now;
                     s_lastRampMs = now;
@@ -145,7 +154,7 @@ void processNoseDown() {
                 s_pitchConfirmCount = 0;
             }
 
-            if (tipElapsed >= ND_TIP_TIMEOUT_MS) {
+            if (tipElapsed >= (unsigned long)paramI(P_ND_TIP_TIMEOUT_MS)) {
                 // Timeout -- couldn't reach balance, abort
                 commandArms(0.0f, 0.0f);
                 g_armHomePresetIndex = 0;
@@ -162,9 +171,9 @@ void processNoseDown() {
             // Use negative pitch: nose-down is negative, so -pitchAngle is positive when nose-down
             {
                 float noseDownDeg = -imuPitchAngle() * (180.0f / PI);  // positive when nose is down
-                if (noseDownDeg < ND_PITCH_LOST_DEG) {
+                if (noseDownDeg < paramF(P_ND_LOST_DEG)) {
                     LOG_INFO("NoseDown", "Lost balance (noseDown=%.1f deg) -- re-entering tipping", noseDownDeg);
-                    commandArms(ND_TIP_LEFT, ND_TIP_RIGHT);
+                    commandArms(paramF(P_ND_TIP_L), paramF(P_ND_TIP_R));
                     s_noseDownMs = now;
                     s_pitchConfirmCount = 0;
                     s_rampProgress = 0.0f;
@@ -178,8 +187,8 @@ void processNoseDown() {
             // Check for X press to exit
             if (xPressed) {
                 // Capture current arm positions for smooth exit ramp
-                s_exitStartLeft  = ND_TIP_LEFT  + (ND_BALANCE_LEFT  - ND_TIP_LEFT)  * s_rampProgress;
-                s_exitStartRight = ND_TIP_RIGHT + (ND_BALANCE_RIGHT - ND_TIP_RIGHT) * s_rampProgress;
+                s_exitStartLeft  = paramF(P_ND_TIP_L)  + (ndBalanceLeft()  - paramF(P_ND_TIP_L))  * s_rampProgress;
+                s_exitStartRight = paramF(P_ND_TIP_R) + (ndBalanceRight() - paramF(P_ND_TIP_R)) * s_rampProgress;
 
                 s_noseDownMs = now;
                 s_noseDownState = ND_EXITING;
@@ -191,18 +200,18 @@ void processNoseDown() {
 
             // Pitch-gated ramp: only advance when pitch error is small
             {
-                float errorDeg = fabsf(ND_PITCH_SETPOINT - imuPitchAngle()) * (180.0f / PI);
-                float rampDt = (float)(now - s_lastRampMs) / (float)ND_ARM_RAMP_MS;
+                float errorDeg = fabsf(paramF(P_ND_SETPOINT_RAD) - imuPitchAngle()) * (180.0f / PI);
+                float rampDt = (float)(now - s_lastRampMs) / (float)paramI(P_ND_RAMP_MS);
                 s_lastRampMs = now;
-                if (errorDeg < ND_RAMP_ERROR_GATE_DEG) {
+                if (errorDeg < paramF(P_ND_RAMP_GATE_DEG)) {
                     // Pitch is close to setpoint -- advance ramp
                     s_rampProgress += rampDt;
                     if (s_rampProgress > 1.0f) { s_rampProgress = 1.0f; }
                 }
                 // else: pitch error too large, freeze ramp and let PID stabilize
             }
-            float nominalLeft  = ND_TIP_LEFT  + (ND_BALANCE_LEFT  - ND_TIP_LEFT)  * s_rampProgress;
-            float nominalRight = ND_TIP_RIGHT + (ND_BALANCE_RIGHT - ND_TIP_RIGHT) * s_rampProgress;
+            float nominalLeft  = paramF(P_ND_TIP_L)  + (ndBalanceLeft()  - paramF(P_ND_TIP_L))  * s_rampProgress;
+            float nominalRight = paramF(P_ND_TIP_R) + (ndBalanceRight() - paramF(P_ND_TIP_R)) * s_rampProgress;
 
             // Compute world-frame angles from vertical for gain scheduling
             float phiL = -(nominalLeft + PI);
@@ -212,25 +221,25 @@ void processNoseDown() {
             float totalSens = sensL + sensR;
 
             // PID error
-            float error = ND_PITCH_SETPOINT - imuPitchAngle();
+            float error = paramF(P_ND_SETPOINT_RAD) - imuPitchAngle();
             float dt = IMU_UPDATE_MS / 1000.0f;
 
             // Integral with anti-windup
             s_pidIntegral += error * dt;
-            if (s_pidIntegral > ND_PID_INTEGRAL_LIMIT) {
-                s_pidIntegral = ND_PID_INTEGRAL_LIMIT;
+            if (s_pidIntegral > paramF(P_ND_I_LIMIT)) {
+                s_pidIntegral = paramF(P_ND_I_LIMIT);
             }
-            if (s_pidIntegral < -ND_PID_INTEGRAL_LIMIT) {
-                s_pidIntegral = -ND_PID_INTEGRAL_LIMIT;
+            if (s_pidIntegral < -paramF(P_ND_I_LIMIT)) {
+                s_pidIntegral = -paramF(P_ND_I_LIMIT);
             }
 
             // Derivative from gyro pitch rate (cleaner than differentiating accel)
             float derivative = -imuGyroPitchRate();
 
             // PID output
-            float pidOut = ND_PID_KP * error + ND_PID_KI * s_pidIntegral + ND_PID_KD * derivative;
-            if (pidOut > ND_PID_OUTPUT_LIMIT) { pidOut = ND_PID_OUTPUT_LIMIT; }
-            if (pidOut < -ND_PID_OUTPUT_LIMIT) { pidOut = -ND_PID_OUTPUT_LIMIT; }
+            float pidOut = paramF(P_ND_KP) * error + paramF(P_ND_KI) * s_pidIntegral + paramF(P_ND_KD) * derivative;
+            if (pidOut > paramF(P_ND_OUT_LIMIT)) { pidOut = paramF(P_ND_OUT_LIMIT); }
+            if (pidOut < -paramF(P_ND_OUT_LIMIT)) { pidOut = -paramF(P_ND_OUT_LIMIT); }
 
             s_pidPrevError = error;
 
@@ -238,22 +247,22 @@ void processNoseDown() {
             float leftTarget = nominalLeft;
             float rightTarget = nominalRight;
 
-            if (fabsf(totalSens) > ND_MIN_SENSITIVITY) {
+            if (fabsf(totalSens) > paramF(P_ND_MIN_SENS)) {
                 // Uniform mode: both arms move same direction, scaled by total sensitivity
                 float offset = pidOut / totalSens;
                 // Hard clamp to prevent arm position explosions near low-sensitivity zones
-                if (offset > ND_MAX_ARM_OFFSET) { offset = ND_MAX_ARM_OFFSET; }
-                if (offset < -ND_MAX_ARM_OFFSET) { offset = -ND_MAX_ARM_OFFSET; }
+                if (offset > paramF(P_ND_MAX_ARM_OFFSET)) { offset = paramF(P_ND_MAX_ARM_OFFSET); }
+                if (offset < -paramF(P_ND_MAX_ARM_OFFSET)) { offset = -paramF(P_ND_MAX_ARM_OFFSET); }
                 leftTarget  = nominalLeft  + offset;
                 rightTarget = nominalRight + offset;
             } else {
                 // Differential mode: arms on opposite sides of zero-crossing
                 float diffSens = sensL - sensR;
-                if (fabsf(diffSens) > ND_MIN_SENSITIVITY) {
+                if (fabsf(diffSens) > paramF(P_ND_MIN_SENS)) {
                     float diffOffset = pidOut / diffSens;
                     // Hard clamp to prevent arm position explosions
-                    if (diffOffset > ND_MAX_ARM_OFFSET) { diffOffset = ND_MAX_ARM_OFFSET; }
-                    if (diffOffset < -ND_MAX_ARM_OFFSET) { diffOffset = -ND_MAX_ARM_OFFSET; }
+                    if (diffOffset > paramF(P_ND_MAX_ARM_OFFSET)) { diffOffset = paramF(P_ND_MAX_ARM_OFFSET); }
+                    if (diffOffset < -paramF(P_ND_MAX_ARM_OFFSET)) { diffOffset = -paramF(P_ND_MAX_ARM_OFFSET); }
                     leftTarget  = nominalLeft  + diffOffset;
                     rightTarget = nominalRight - diffOffset;
                 }
@@ -277,8 +286,8 @@ void processNoseDown() {
         case ND_EXITING: {
             unsigned long elapsed = now - s_noseDownMs;
 
-            // Arm sweep over ND_EXIT_MS (no drive, arms only)
-            float progress = (float)elapsed / (float)ND_EXIT_MS;
+            // Arm sweep over nd.exit_ms (no drive, arms only)
+            float progress = (float)elapsed / (float)paramI(P_ND_EXIT_MS);
             if (progress > 1.0f) { progress = 1.0f; }
 
             // Sweep arms from exit start position through "Up" to "Front"
