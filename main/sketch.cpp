@@ -43,6 +43,8 @@
 
 #include "esp_coexist.h"
 
+using namespace jrs::robot;
+
 // ---------------------------------------------------------------------------
 // Global module instances
 // ---------------------------------------------------------------------------
@@ -98,8 +100,8 @@ void setup() {
     // Initialize display
     g_displayManager.begin();
 
-    // Initialize WiFi
-    g_wifiManager.begin();
+    // Initialize WiFi (unless disabled with the runtime param wifi.enabled)
+    g_wifiManager.begin(paramI(P_WIFI_ENABLED) != 0);
 
     // Balance WiFi and Bluetooth in the coexistence arbiter.
     // ESP32 shares a single 2.4GHz radio between WiFi and BT.
@@ -196,8 +198,13 @@ void loop() {
     t1 = micros();
     loopStatsAdd(LOOP_SECTION_MOTOR, t1 - t0);
 
-    // 3. Maintain WiFi connection (handles reconnect)
+    // 3. Maintain WiFi connection (handles reconnect); wifi.enabled can
+    //    switch the radio off/on at runtime (link ACT_WIFI_ENABLE / PARAM_SET)
     t0 = micros();
+    bool wifiWanted = paramI(P_WIFI_ENABLED) != 0;
+    if (wifiWanted != g_wifiManager.isEnabled()) {
+        g_wifiManager.setEnabled(wifiWanted);
+    }
     g_wifiManager.loop();
     t1 = micros();
     loopStatsAdd(LOOP_SECTION_WIFI, t1 - t0);
