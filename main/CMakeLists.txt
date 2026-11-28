@@ -8,7 +8,12 @@ set(srcs
     "drive_manager.cpp"
     "display_manager.cpp"
     "motor_manager.cpp"
-    "settings_manager.cpp")
+    "settings_manager.cpp"
+    "imu.cpp"
+    "arm_control.cpp"
+    "self_right.cpp"
+    "nose_down.cpp"
+    "loop_stats.cpp")
 
 set(requires "bluepad32" "bluepad32_arduino" "arduino" "btstack" "esp_http_server" "driver" "esp_coex" "nvs_flash")
 
