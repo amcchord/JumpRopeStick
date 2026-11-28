@@ -1,0 +1,357 @@
+{"type":"header","format":"jrs-telemetry","version":1,"schema_hash":"6B2C7583","source":"legacy-log","created_utc":"2026-11-28T00:00:00Z","robot":{},"sample_rate_hz":null,"fields":{"t_ms":{"unit":"ms","desc":"Robot uptime when the sample was taken"},"flags":{"unit":"","desc":"Status bitfield, see flags"},"mode":{"unit":"","desc":"High-level robot mode / state-machine state"},"pitch_rad":{"unit":"rad","desc":"Pitch estimate. 0 = level, -pi/2 = nose down, +pi/2 = nose up"},"pitch_rate_rad_s":{"unit":"rad/s","desc":"Pitch rate from gyro (gyro_z converted to rad/s)"},"accel_x_g":{"unit":"g","desc":"Raw accel X (sensor frame; vertical when level, +1 g upright)"},"accel_y_g":{"unit":"g","desc":"Raw accel Y (sensor frame; forward axis, +1 g nose down)"},"accel_z_g":{"unit":"g","desc":"Raw accel Z (sensor frame; lateral/roll axis)"},"gyro_x_dps":{"unit":"deg/s","desc":"Raw gyro X (sensor frame)"},"gyro_y_dps":{"unit":"deg/s","desc":"Raw gyro Y (sensor frame)"},"gyro_z_dps":{"unit":"deg/s","desc":"Raw gyro Z (sensor frame; pitch axis)"},"bal_err_rad":{"unit":"rad","desc":"Balance controller error (setpoint - pitch); 0 when not balancing"},"bal_out_rad":{"unit":"rad","desc":"Balance PID output after clamping; 0 when not balancing"},"bal_ramp":{"unit":"","desc":"Balance pose ramp progress 0..1 (tip pose -> balance pose)"},"arm_l_tgt_rad":{"unit":"rad","desc":"Left arm commanded position (target space)"},"arm_r_tgt_rad":{"unit":"rad","desc":"Right arm commanded position (target space)"},"drive_l":{"unit":"","desc":"Left wheel command after smoothing, -1..1"},"drive_r":{"unit":"","desc":"Right wheel command after smoothing, -1..1"},"bal_nom_l_rad":{"unit":"rad","desc":"Legacy: nominal (ramped) left arm balance pose before PID offset"},"bal_nom_r_rad":{"unit":"rad","desc":"Legacy: nominal (ramped) right arm balance pose before PID offset"},"bal_sens":{"unit":"","desc":"Legacy: total arm gain-scheduling sensitivity used to distribute the PID output"},"ppm_l_us":{"unit":"us","desc":"Legacy: left wheel PPM pulse width"},"ppm_r_us":{"unit":"us","desc":"Legacy: right wheel PPM pulse width"}},"notes":"Legacy web-log capture. Partial samples (IMU ~2 Hz, BAL ~4 Hz while balancing, Drive ~2 Hz), no seq; sample mode inferred from NoseDown/SelfRight lines (idle before the first). Pitch is atan2-wrapped to +-pi.","legacy":{"source_file":"2026-02-07_nose_down_balance.raw.log","lines_in":3036,"duplicates_removed":2691,"unparsed":0}}
+{"type":"sample","t_ms":128695,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":128975,"mode":"idle","flags":[],"pitch_rad":0.0262,"pitch_rate_rad_s":0.6807,"accel_x_g":0.98,"accel_y_g":-0.03,"accel_z_g":-0.03,"gyro_x_dps":-6.1,"gyro_y_dps":41.2,"gyro_z_dps":39.0,"partial":true}
+{"type":"sample","t_ms":129207,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":130208,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":130498,"mode":"idle","flags":[],"pitch_rad":0.0646,"pitch_rate_rad_s":0.6807,"accel_x_g":0.96,"accel_y_g":-0.06,"accel_z_g":-0.05,"gyro_x_dps":-5.1,"gyro_y_dps":41.3,"gyro_z_dps":39.0,"partial":true}
+{"type":"sample","t_ms":130717,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":130993,"mode":"idle","flags":[],"pitch_rad":0.089,"pitch_rate_rad_s":0.6877,"accel_x_g":0.96,"accel_y_g":-0.09,"accel_z_g":-0.03,"gyro_x_dps":-5.2,"gyro_y_dps":41.2,"gyro_z_dps":39.4,"partial":true}
+{"type":"sample","t_ms":131226,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":131505,"mode":"idle","flags":[],"pitch_rad":0.0803,"pitch_rate_rad_s":0.6859,"accel_x_g":0.93,"accel_y_g":-0.07,"accel_z_g":-0.04,"gyro_x_dps":-5.9,"gyro_y_dps":41.1,"gyro_z_dps":39.3,"partial":true}
+{"type":"sample","t_ms":136071,"mode":"idle","flags":[],"pitch_rad":0.0611,"pitch_rate_rad_s":0.6807,"accel_x_g":0.95,"accel_y_g":-0.06,"accel_z_g":-0.02,"gyro_x_dps":-7.0,"gyro_y_dps":41.1,"gyro_z_dps":39.0,"partial":true}
+{"type":"log","t_ms":136169,"level":"INFO","tag":"Main","text":"Loop: 2851 Hz, avg=334 us, max=47904 us, n=5705"}
+{"type":"log","t_ms":136170,"level":"INFO","tag":"Main","text":"M5=53 us, Ctrl=44 us, Motor=32 us, WiFi=15 us, Disp=74 us (avg)"}
+{"type":"log","t_ms":136181,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=25755"}
+{"type":"sample","t_ms":136290,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":136577,"mode":"idle","flags":[],"pitch_rad":0.0419,"pitch_rate_rad_s":0.6772,"accel_x_g":0.97,"accel_y_g":-0.04,"accel_z_g":-0.01,"gyro_x_dps":-6.5,"gyro_y_dps":41.5,"gyro_z_dps":38.8,"partial":true}
+{"type":"sample","t_ms":136799,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":137077,"mode":"idle","flags":[],"pitch_rad":0.0925,"pitch_rate_rad_s":0.6772,"accel_x_g":0.92,"accel_y_g":-0.09,"accel_z_g":-0.06,"gyro_x_dps":-6.8,"gyro_y_dps":40.8,"gyro_z_dps":38.8,"partial":true}
+{"type":"sample","t_ms":137312,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":137577,"mode":"idle","flags":[],"pitch_rad":0.0209,"pitch_rate_rad_s":0.6772,"accel_x_g":0.96,"accel_y_g":-0.02,"accel_z_g":-0.01,"gyro_x_dps":-5.1,"gyro_y_dps":41.6,"gyro_z_dps":38.8,"partial":true}
+{"type":"sample","t_ms":137805,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":138019,"level":"INFO","tag":"Controller","text":"BT input rate: 12 Hz (25 updates in 2000 ms)"}
+{"type":"log","t_ms":138019,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":138081,"mode":"idle","flags":[],"pitch_rad":0.0367,"pitch_rate_rad_s":0.6859,"accel_x_g":0.96,"accel_y_g":-0.04,"accel_z_g":-0.03,"gyro_x_dps":-5.4,"gyro_y_dps":41.3,"gyro_z_dps":39.3,"partial":true}
+{"type":"log","t_ms":138169,"level":"INFO","tag":"Main","text":"Loop: 2871 Hz, avg=331 us, max=42599 us, n=5743"}
+{"type":"log","t_ms":138169,"level":"INFO","tag":"Main","text":"M5=53 us, Ctrl=43 us, Motor=33 us, WiFi=15 us, Disp=70 us (avg)"}
+{"type":"log","t_ms":138180,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=26807"}
+{"type":"sample","t_ms":138305,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":138590,"mode":"idle","flags":[],"pitch_rad":0.0593,"pitch_rate_rad_s":0.6859,"accel_x_g":0.96,"accel_y_g":-0.06,"accel_z_g":-0.02,"gyro_x_dps":-6.0,"gyro_y_dps":41.4,"gyro_z_dps":39.3,"partial":true}
+{"type":"sample","t_ms":138805,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":139091,"mode":"idle","flags":[],"pitch_rad":0.0052,"pitch_rate_rad_s":0.6842,"accel_x_g":0.99,"accel_y_g":-0.01,"accel_z_g":0.01,"gyro_x_dps":-5.6,"gyro_y_dps":41.0,"gyro_z_dps":39.2,"partial":true}
+{"type":"sample","t_ms":139308,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":139596,"mode":"idle","flags":[],"pitch_rad":0.0977,"pitch_rate_rad_s":0.6824,"accel_x_g":0.94,"accel_y_g":-0.09,"accel_z_g":-0.04,"gyro_x_dps":-7.1,"gyro_y_dps":41.2,"gyro_z_dps":39.1,"partial":true}
+{"type":"sample","t_ms":139815,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":140019,"level":"INFO","tag":"Controller","text":"BT input rate: 18 Hz (37 updates in 2000 ms)"}
+{"type":"log","t_ms":140020,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":140102,"mode":"idle","flags":[],"pitch_rad":0.1047,"pitch_rate_rad_s":0.6859,"accel_x_g":0.97,"accel_y_g":-0.1,"accel_z_g":-0.03,"gyro_x_dps":-5.5,"gyro_y_dps":41.5,"gyro_z_dps":39.3,"partial":true}
+{"type":"log","t_ms":140169,"level":"INFO","tag":"Main","text":"Loop: 2810 Hz, avg=339 us, max=45843 us, n=5620"}
+{"type":"log","t_ms":140169,"level":"INFO","tag":"Main","text":"M5=53 us, Ctrl=44 us, Motor=33 us, WiFi=15 us, Disp=75 us (avg)"}
+{"type":"log","t_ms":140180,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=24619"}
+{"type":"sample","t_ms":140329,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":140607,"mode":"idle","flags":[],"pitch_rad":0.0925,"pitch_rate_rad_s":0.6754,"accel_x_g":0.95,"accel_y_g":-0.09,"accel_z_g":-0.01,"gyro_x_dps":-5.8,"gyro_y_dps":40.8,"gyro_z_dps":38.7,"partial":true}
+{"type":"sample","t_ms":140835,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":141110,"mode":"idle","flags":[],"pitch_rad":0.1518,"pitch_rate_rad_s":0.6789,"accel_x_g":0.93,"accel_y_g":-0.14,"accel_z_g":-0.06,"gyro_x_dps":-6.5,"gyro_y_dps":40.9,"gyro_z_dps":38.9,"partial":true}
+{"type":"sample","t_ms":141342,"mode":"idle","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"event","index":1,"t_ms":141583,"name":"mode_change","a":0.0,"b":21.0,"text":"[NoseDown] Starting -- tipping forward (arms only)","old":"idle","new":"nd_tipping"}
+{"type":"log","t_ms":141585,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=0.1 deg, confirm=0/10, elapsed=1 ms"}
+{"type":"sample","t_ms":141618,"mode":"nd_tipping","flags":[],"pitch_rad":0.0035,"pitch_rate_rad_s":0.6737,"accel_x_g":0.98,"accel_y_g":0.0,"accel_z_g":0.01,"gyro_x_dps":-5.2,"gyro_y_dps":41.2,"gyro_z_dps":38.6,"partial":true}
+{"type":"sample","t_ms":141857,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":142020,"level":"INFO","tag":"Controller","text":"BT input rate: 13 Hz (27 updates in 2001 ms)"}
+{"type":"log","t_ms":142021,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"log","t_ms":142084,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=3.2 deg, confirm=0/10, elapsed=501 ms"}
+{"type":"sample","t_ms":142122,"mode":"nd_tipping","flags":[],"pitch_rad":0.0279,"pitch_rate_rad_s":0.6894,"accel_x_g":0.97,"accel_y_g":-0.03,"accel_z_g":-0.02,"gyro_x_dps":-6.3,"gyro_y_dps":41.6,"gyro_z_dps":39.5,"partial":true}
+{"type":"log","t_ms":142227,"level":"INFO","tag":"Main","text":"Loop: 2309 Hz, avg=412 us, max=100322 us, n=4753"}
+{"type":"log","t_ms":142228,"level":"INFO","tag":"Main","text":"M5=59 us, Ctrl=46 us, Motor=34 us, WiFi=15 us, Disp=112 us (avg)"}
+{"type":"log","t_ms":142238,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=17027"}
+{"type":"sample","t_ms":142374,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":142640,"mode":"nd_tipping","flags":[],"pitch_rad":-0.5411,"pitch_rate_rad_s":-2.1886,"accel_x_g":1.08,"accel_y_g":0.65,"accel_z_g":0.06,"gyro_x_dps":-29.5,"gyro_y_dps":-30.1,"gyro_z_dps":-125.4,"partial":true}
+{"type":"log","t_ms":142641,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=31.0 deg, confirm=0/10, elapsed=1057 ms"}
+{"type":"event","index":2,"t_ms":142786,"name":"balance_engaged","a":-1.3142,"b":0.0,"text":"[NoseDown] Pitch 75.3 deg confirmed -- PID engaged, ramping arms slowly"}
+{"type":"event","index":3,"t_ms":142786,"name":"mode_change","a":21.0,"b":22.0,"old":"nd_tipping","new":"nd_balancing"}
+{"type":"sample","t_ms":142788,"mode":"nd_balancing","pitch_rad":-1.3142,"bal_err_rad":-0.26,"bal_out_rad":0.21,"bal_ramp":0.0,"arm_l_tgt_rad":-5.27,"arm_r_tgt_rad":-0.87,"bal_nom_l_rad":-5.45,"bal_nom_r_rad":-1.05,"bal_sens":1.17,"partial":true}
+{"type":"sample","t_ms":142875,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":143039,"mode":"nd_balancing","pitch_rad":-1.8867,"bal_err_rad":0.32,"bal_out_rad":0.71,"bal_ramp":0.03,"arm_l_tgt_rad":-4.71,"arm_r_tgt_rad":-0.45,"bal_nom_l_rad":-5.39,"bal_nom_r_rad":-1.13,"bal_sens":1.06,"partial":true}
+{"type":"sample","t_ms":143181,"mode":"nd_balancing","flags":[],"pitch_rad":-1.1013,"pitch_rate_rad_s":-0.1187,"accel_x_g":0.46,"accel_y_g":0.91,"accel_z_g":0.09,"gyro_x_dps":-10.9,"gyro_y_dps":43.2,"gyro_z_dps":-6.8,"partial":true}
+{"type":"sample","t_ms":143289,"mode":"nd_balancing","pitch_rad":-1.6057,"bal_err_rad":0.03,"bal_out_rad":0.1,"bal_ramp":0.06,"arm_l_tgt_rad":-5.22,"arm_r_tgt_rad":-1.1,"bal_nom_l_rad":-5.32,"bal_nom_r_rad":-1.2,"bal_sens":0.94,"partial":true}
+{"type":"sample","t_ms":143375,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":143538,"mode":"nd_balancing","pitch_rad":-1.8466,"bal_err_rad":0.28,"bal_out_rad":0.62,"bal_ramp":0.09,"arm_l_tgt_rad":-4.49,"arm_r_tgt_rad":-0.51,"bal_nom_l_rad":-5.26,"bal_nom_r_rad":-1.28,"bal_sens":0.81,"partial":true}
+{"type":"sample","t_ms":143725,"mode":"nd_balancing","flags":[],"pitch_rad":-1.6947,"pitch_rate_rad_s":0.8796,"accel_x_g":-0.13,"accel_y_g":1.07,"accel_z_g":0.13,"gyro_x_dps":-11.2,"gyro_y_dps":32.3,"gyro_z_dps":50.4,"partial":true}
+{"type":"sample","t_ms":143816,"mode":"nd_balancing","pitch_rad":-1.6179,"bal_err_rad":0.05,"bal_out_rad":0.07,"bal_ramp":0.13,"arm_l_tgt_rad":-5.1,"arm_r_tgt_rad":-1.26,"bal_nom_l_rad":-5.19,"bal_nom_r_rad":-1.36,"bal_sens":0.67,"partial":true}
+{"type":"sample","t_ms":143884,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":144020,"level":"INFO","tag":"Controller","text":"BT input rate: 16 Hz (33 updates in 2000 ms)"}
+{"type":"log","t_ms":144020,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":144066,"mode":"nd_balancing","pitch_rad":-1.7785,"bal_err_rad":0.21,"bal_out_rad":-0.11,"bal_ramp":0.16,"arm_l_tgt_rad":-5.33,"arm_r_tgt_rad":-1.64,"bal_nom_l_rad":-5.13,"bal_nom_r_rad":-1.43,"bal_sens":0.54,"partial":true}
+{"type":"sample","t_ms":144205,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-1.7436,"pitch_rate_rad_s":0.8901,"accel_x_g":-0.16,"accel_y_g":0.91,"accel_z_g":-0.06,"gyro_x_dps":-3.6,"gyro_y_dps":36.9,"gyro_z_dps":51.0,"partial":true}
+{"type":"log","t_ms":144227,"level":"INFO","tag":"Main","text":"Loop: 1265 Hz, avg=735 us, max=96092 us, n=2531"}
+{"type":"log","t_ms":144227,"level":"INFO","tag":"Main","text":"M5=60 us, Ctrl=67 us, Motor=85 us, WiFi=18 us, Disp=207 us (avg)"}
+{"type":"log","t_ms":144237,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=19315"}
+{"type":"sample","t_ms":144315,"mode":"nd_balancing","pitch_rad":-1.7,"bal_err_rad":0.13,"bal_out_rad":0.22,"bal_ramp":0.19,"arm_l_tgt_rad":-4.52,"arm_r_tgt_rad":-0.96,"bal_nom_l_rad":-5.07,"bal_nom_r_rad":-1.51,"bal_sens":0.41,"partial":true}
+{"type":"sample","t_ms":144402,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":144607,"mode":"nd_balancing","pitch_rad":-1.6109,"bal_err_rad":0.04,"bal_out_rad":0.15,"bal_ramp":0.23,"arm_l_tgt_rad":-4.39,"arm_r_tgt_rad":-0.99,"bal_nom_l_rad":-4.99,"bal_nom_r_rad":-1.6,"bal_sens":0.25,"partial":true}
+{"type":"sample","t_ms":144704,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-1.8483,"pitch_rate_rad_s":0.0733,"accel_x_g":-0.34,"accel_y_g":1.19,"accel_z_g":-0.04,"gyro_x_dps":-5.7,"gyro_y_dps":62.5,"gyro_z_dps":4.2,"partial":true}
+{"type":"sample","t_ms":144856,"mode":"nd_balancing","pitch_rad":-1.7593,"bal_err_rad":0.19,"bal_out_rad":0.62,"bal_ramp":0.26,"arm_l_tgt_rad":-3.0,"arm_r_tgt_rad":-3.61,"bal_nom_l_rad":-4.93,"bal_nom_r_rad":-1.67,"bal_sens":0.12,"partial":true}
+{"type":"sample","t_ms":144905,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":145106,"mode":"nd_balancing","pitch_rad":-2.4068,"bal_err_rad":0.84,"bal_out_rad":0.8,"bal_ramp":0.29,"arm_l_tgt_rad":-2.46,"arm_r_tgt_rad":-4.16,"bal_nom_l_rad":-4.87,"bal_nom_r_rad":-1.75,"bal_sens":-0.02,"partial":true}
+{"type":"sample","t_ms":145209,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.4941,"pitch_rate_rad_s":-2.3475,"accel_x_g":-0.73,"accel_y_g":0.55,"accel_z_g":0.17,"gyro_x_dps":-10.3,"gyro_y_dps":54.9,"gyro_z_dps":-134.5,"partial":true}
+{"type":"event","index":4,"t_ms":145249,"name":"balance_lost","a":-0.3002,"b":0.0,"text":"[NoseDown] Lost balance (pitch=17.2 deg) -- re-entering tipping"}
+{"type":"event","index":5,"t_ms":145249,"name":"mode_change","a":22.0,"b":21.0,"old":"nd_balancing","new":"nd_tipping"}
+{"type":"log","t_ms":145250,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=17.2 deg, confirm=0/10, elapsed=2 ms"}
+{"type":"sample","t_ms":145405,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":145716,"mode":"nd_tipping","flags":["upside_down"],"pitch_rad":-2.6215,"pitch_rate_rad_s":0.6231,"accel_x_g":-1.03,"accel_y_g":0.59,"accel_z_g":-0.01,"gyro_x_dps":-24.6,"gyro_y_dps":30.4,"gyro_z_dps":35.7,"partial":true}
+{"type":"log","t_ms":145830,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=161.1 deg, confirm=0/10, elapsed=581 ms"}
+{"type":"sample","t_ms":145907,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":146020,"level":"INFO","tag":"Controller","text":"BT input rate: 22 Hz (45 updates in 2000 ms)"}
+{"type":"log","t_ms":146021,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"event","index":6,"t_ms":146103,"name":"balance_engaged","a":-3.0648,"b":0.0,"text":"[NoseDown] Pitch 175.6 deg confirmed -- PID engaged, ramping arms slowly"}
+{"type":"event","index":7,"t_ms":146103,"name":"mode_change","a":21.0,"b":22.0,"old":"nd_tipping","new":"nd_balancing"}
+{"type":"sample","t_ms":146105,"mode":"nd_balancing","pitch_rad":3.0648,"bal_err_rad":-4.64,"bal_out_rad":-0.8,"bal_ramp":0.0,"arm_l_tgt_rad":-6.13,"arm_r_tgt_rad":-1.73,"bal_nom_l_rad":-5.45,"bal_nom_r_rad":-1.05,"bal_sens":1.17,"partial":true}
+{"type":"log","t_ms":146249,"level":"INFO","tag":"Main","text":"Loop: 1586 Hz, avg=607 us, max=106634 us, n=3206"}
+{"type":"log","t_ms":146249,"level":"INFO","tag":"Main","text":"M5=64 us, Ctrl=58 us, Motor=58 us, WiFi=19 us, Disp=166 us (avg)"}
+{"type":"log","t_ms":146280,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=21483"}
+{"type":"sample","t_ms":146302,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.9391,"pitch_rate_rad_s":6.1959,"accel_x_g":-0.89,"accel_y_g":0.18,"accel_z_g":-0.31,"gyro_x_dps":-47.9,"gyro_y_dps":-55.6,"gyro_z_dps":355.0,"partial":true}
+{"type":"event","index":8,"t_ms":146325,"name":"balance_lost","a":-0.0157,"b":0.0,"text":"[NoseDown] Lost balance (pitch=0.9 deg) -- re-entering tipping"}
+{"type":"event","index":9,"t_ms":146325,"name":"mode_change","a":22.0,"b":21.0,"old":"nd_balancing","new":"nd_tipping"}
+{"type":"log","t_ms":146329,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=0.9 deg, confirm=0/10, elapsed=5 ms"}
+{"type":"sample","t_ms":146425,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":146800,"mode":"nd_tipping","flags":["upside_down"],"pitch_rad":-1.3107,"pitch_rate_rad_s":2.0403,"accel_x_g":0.21,"accel_y_g":0.81,"accel_z_g":-0.13,"gyro_x_dps":-7.2,"gyro_y_dps":33.7,"gyro_z_dps":116.9,"partial":true}
+{"type":"log","t_ms":146829,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=66.9 deg, confirm=0/10, elapsed=505 ms"}
+{"type":"sample","t_ms":146958,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"event","index":10,"t_ms":147126,"name":"balance_engaged","a":-1.3788,"b":0.0,"text":"[NoseDown] Pitch 79.0 deg confirmed -- PID engaged, ramping arms slowly"}
+{"type":"event","index":11,"t_ms":147126,"name":"mode_change","a":21.0,"b":22.0,"old":"nd_tipping","new":"nd_balancing"}
+{"type":"sample","t_ms":147129,"mode":"nd_balancing","pitch_rad":-1.3788,"bal_err_rad":-0.19,"bal_out_rad":-0.74,"bal_ramp":0.0,"arm_l_tgt_rad":-6.08,"arm_r_tgt_rad":-1.68,"bal_nom_l_rad":-5.45,"bal_nom_r_rad":-1.05,"bal_sens":1.17,"partial":true}
+{"type":"sample","t_ms":147305,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-1.5429,"pitch_rate_rad_s":-0.7487,"accel_x_g":0.02,"accel_y_g":0.9,"accel_z_g":-0.06,"gyro_x_dps":-1.6,"gyro_y_dps":44.9,"gyro_z_dps":-42.9,"partial":true}
+{"type":"sample","t_ms":147419,"mode":"nd_balancing","pitch_rad":-1.5429,"bal_err_rad":-0.03,"bal_out_rad":-0.4,"bal_ramp":0.04,"arm_l_tgt_rad":-5.76,"arm_r_tgt_rad":-1.52,"bal_nom_l_rad":-5.38,"bal_nom_r_rad":-1.14,"bal_sens":1.04,"partial":true}
+{"type":"sample","t_ms":147448,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":147669,"mode":"nd_balancing","pitch_rad":-1.7837,"bal_err_rad":0.21,"bal_out_rad":0.47,"bal_ramp":0.07,"arm_l_tgt_rad":-4.81,"arm_r_tgt_rad":-0.7,"bal_nom_l_rad":-5.31,"bal_nom_r_rad":-1.21,"bal_sens":0.92,"partial":true}
+{"type":"sample","t_ms":147857,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-1.6354,"pitch_rate_rad_s":0.8325,"accel_x_g":-0.06,"accel_y_g":0.95,"accel_z_g":-0.04,"gyro_x_dps":-4.0,"gyro_y_dps":31.6,"gyro_z_dps":47.7,"partial":true}
+{"type":"sample","t_ms":147924,"mode":"nd_balancing","pitch_rad":-1.5499,"bal_err_rad":-0.02,"bal_out_rad":-0.21,"bal_ramp":0.1,"arm_l_tgt_rad":-5.52,"arm_r_tgt_rad":-1.55,"bal_nom_l_rad":-5.25,"bal_nom_r_rad":-1.29,"bal_sens":0.79,"partial":true}
+{"type":"sample","t_ms":147955,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":148052,"level":"INFO","tag":"Controller","text":"BT input rate: 12 Hz (25 updates in 2032 ms)"}
+{"type":"log","t_ms":148053,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":148172,"mode":"nd_balancing","pitch_rad":-1.8553,"bal_err_rad":0.28,"bal_out_rad":0.07,"bal_ramp":0.13,"arm_l_tgt_rad":-5.08,"arm_r_tgt_rad":-1.25,"bal_nom_l_rad":-5.19,"bal_nom_r_rad":-1.36,"bal_sens":0.66,"partial":true}
+{"type":"log","t_ms":148250,"level":"INFO","tag":"Main","text":"Loop: 1203 Hz, avg=772 us, max=105879 us, n=2410"}
+{"type":"log","t_ms":148250,"level":"INFO","tag":"Main","text":"M5=63 us, Ctrl=75 us, Motor=95 us, WiFi=25 us, Disp=209 us (avg)"}
+{"type":"log","t_ms":148261,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=33971"}
+{"type":"sample","t_ms":148364,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-1.6319,"pitch_rate_rad_s":0.1728,"accel_x_g":-0.05,"accel_y_g":0.88,"accel_z_g":-0.1,"gyro_x_dps":-6.4,"gyro_y_dps":42.1,"gyro_z_dps":9.9,"partial":true}
+{"type":"sample","t_ms":148454,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":148459,"mode":"nd_balancing","pitch_rad":-1.8151,"bal_err_rad":0.24,"bal_out_rad":0.65,"bal_ramp":0.17,"arm_l_tgt_rad":-3.85,"arm_r_tgt_rad":-0.18,"bal_nom_l_rad":-5.12,"bal_nom_r_rad":-1.45,"bal_sens":0.52,"partial":true}
+{"type":"sample","t_ms":148737,"mode":"nd_balancing","pitch_rad":-1.6842,"bal_err_rad":0.11,"bal_out_rad":-0.14,"bal_ramp":0.2,"arm_l_tgt_rad":-5.42,"arm_r_tgt_rad":-1.9,"bal_nom_l_rad":-5.05,"bal_nom_r_rad":-1.53,"bal_sens":0.37,"partial":true}
+{"type":"sample","t_ms":148868,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-1.761,"pitch_rate_rad_s":-0.2566,"accel_x_g":-0.2,"accel_y_g":1.02,"accel_z_g":-0.06,"gyro_x_dps":-6.5,"gyro_y_dps":47.4,"gyro_z_dps":-14.7,"partial":true}
+{"type":"sample","t_ms":148954,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":148989,"mode":"nd_balancing","pitch_rad":-1.7767,"bal_err_rad":0.21,"bal_out_rad":-0.27,"bal_ramp":0.23,"arm_l_tgt_rad":-6.14,"arm_r_tgt_rad":-2.76,"bal_nom_l_rad":-4.98,"bal_nom_r_rad":-1.61,"bal_sens":0.23,"partial":true}
+{"type":"sample","t_ms":149241,"mode":"nd_balancing","pitch_rad":-1.761,"bal_err_rad":0.19,"bal_out_rad":0.73,"bal_ramp":0.26,"arm_l_tgt_rad":-2.65,"arm_r_tgt_rad":-3.95,"bal_nom_l_rad":-4.92,"bal_nom_r_rad":-1.68,"bal_sens":0.09,"partial":true}
+{"type":"sample","t_ms":149376,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.1921,"pitch_rate_rad_s":-1.4661,"accel_x_g":-0.54,"accel_y_g":0.75,"accel_z_g":-0.06,"gyro_x_dps":-7.6,"gyro_y_dps":48.5,"gyro_z_dps":-84.0,"partial":true}
+{"type":"sample","t_ms":149455,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":149515,"mode":"nd_balancing","pitch_rad":-2.4033,"bal_err_rad":0.83,"bal_out_rad":0.8,"bal_ramp":0.3,"arm_l_tgt_rad":-2.46,"arm_r_tgt_rad":-4.16,"bal_nom_l_rad":-4.85,"bal_nom_r_rad":-1.77,"bal_sens":-0.05,"partial":true}
+{"type":"sample","t_ms":149765,"mode":"nd_balancing","pitch_rad":-2.227,"bal_err_rad":0.66,"bal_out_rad":0.8,"bal_ramp":0.33,"arm_l_tgt_rad":-2.47,"arm_r_tgt_rad":-4.16,"bal_nom_l_rad":-4.79,"bal_nom_r_rad":-1.84,"bal_sens":-0.19,"partial":true}
+{"type":"sample","t_ms":149919,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-3.07,"pitch_rate_rad_s":3.7367,"accel_x_g":-0.75,"accel_y_g":0.05,"accel_z_g":-0.07,"gyro_x_dps":-25.8,"gyro_y_dps":59.2,"gyro_z_dps":214.1,"partial":true}
+{"type":"sample","t_ms":149955,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":150015,"mode":"nd_balancing","pitch_rad":-2.7524,"bal_err_rad":1.18,"bal_out_rad":0.8,"bal_ramp":0.36,"arm_l_tgt_rad":-7.2,"arm_r_tgt_rad":-4.39,"bal_nom_l_rad":-4.73,"bal_nom_r_rad":-1.92,"bal_sens":-0.32,"partial":true}
+{"type":"log","t_ms":150052,"level":"INFO","tag":"Controller","text":"BT input rate: 21 Hz (43 updates in 2000 ms)"}
+{"type":"log","t_ms":150053,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"log","t_ms":150250,"level":"INFO","tag":"Main","text":"Loop: 1055 Hz, avg=913 us, max=110532 us, n=2111"}
+{"type":"log","t_ms":150251,"level":"INFO","tag":"Main","text":"M5=69 us, Ctrl=94 us, Motor=109 us, WiFi=19 us, Disp=192 us (avg)"}
+{"type":"log","t_ms":150261,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=40003"}
+{"type":"sample","t_ms":150265,"mode":"nd_balancing","pitch_rad":-2.2881,"bal_err_rad":0.72,"bal_out_rad":0.8,"bal_ramp":0.39,"arm_l_tgt_rad":-6.42,"arm_r_tgt_rad":-3.75,"bal_nom_l_rad":-4.67,"bal_nom_r_rad":-1.99,"bal_sens":-0.46,"partial":true}
+{"type":"sample","t_ms":150422,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.5796,"pitch_rate_rad_s":-0.3944,"accel_x_g":-0.86,"accel_y_g":0.54,"accel_z_g":-0.06,"gyro_x_dps":-0.7,"gyro_y_dps":38.3,"gyro_z_dps":-22.6,"partial":true}
+{"type":"sample","t_ms":150465,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":150525,"mode":"nd_balancing","pitch_rad":-2.632,"bal_err_rad":1.06,"bal_out_rad":0.8,"bal_ramp":0.42,"arm_l_tgt_rad":-5.96,"arm_r_tgt_rad":-3.43,"bal_nom_l_rad":-4.6,"bal_nom_r_rad":-2.07,"bal_sens":-0.59,"partial":true}
+{"type":"sample","t_ms":150774,"mode":"nd_balancing","pitch_rad":-2.8588,"bal_err_rad":1.29,"bal_out_rad":0.8,"bal_ramp":0.46,"arm_l_tgt_rad":-5.66,"arm_r_tgt_rad":-3.26,"bal_nom_l_rad":-4.54,"bal_nom_r_rad":-2.14,"bal_sens":-0.72,"partial":true}
+{"type":"sample","t_ms":150922,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.8047,"pitch_rate_rad_s":0.7261,"accel_x_g":-0.98,"accel_y_g":0.34,"accel_z_g":-0.07,"gyro_x_dps":-7.0,"gyro_y_dps":41.8,"gyro_z_dps":41.6,"partial":true}
+{"type":"sample","t_ms":150964,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":151024,"mode":"nd_balancing","pitch_rad":-2.8554,"bal_err_rad":1.28,"bal_out_rad":0.8,"bal_ramp":0.49,"arm_l_tgt_rad":-5.43,"arm_r_tgt_rad":-3.17,"bal_nom_l_rad":-4.48,"bal_nom_r_rad":-2.22,"bal_sens":-0.84,"partial":true}
+{"type":"sample","t_ms":151275,"mode":"nd_balancing","pitch_rad":-2.8187,"bal_err_rad":1.25,"bal_out_rad":0.8,"bal_ramp":0.52,"arm_l_tgt_rad":-5.25,"arm_r_tgt_rad":-3.13,"bal_nom_l_rad":-4.41,"bal_nom_r_rad":-2.29,"bal_sens":-0.96,"partial":true}
+{"type":"sample","t_ms":151440,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.7646,"pitch_rate_rad_s":1.0838,"accel_x_g":-0.99,"accel_y_g":0.39,"accel_z_g":-0.08,"gyro_x_dps":-7.4,"gyro_y_dps":43.7,"gyro_z_dps":62.1,"partial":true}
+{"type":"sample","t_ms":151468,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":151525,"mode":"nd_balancing","pitch_rad":-2.7489,"bal_err_rad":1.18,"bal_out_rad":0.8,"bal_ramp":0.55,"arm_l_tgt_rad":-5.1,"arm_r_tgt_rad":-3.12,"bal_nom_l_rad":-4.35,"bal_nom_r_rad":-2.37,"bal_sens":-1.07,"partial":true}
+{"type":"sample","t_ms":151775,"mode":"nd_balancing","pitch_rad":-2.8571,"bal_err_rad":1.29,"bal_out_rad":0.8,"bal_ramp":0.58,"arm_l_tgt_rad":-4.97,"arm_r_tgt_rad":-3.12,"bal_nom_l_rad":-4.29,"bal_nom_r_rad":-2.44,"bal_sens":-1.18,"partial":true}
+{"type":"sample","t_ms":151939,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.8379,"pitch_rate_rad_s":0.6056,"accel_x_g":-0.96,"accel_y_g":0.3,"accel_z_g":0.02,"gyro_x_dps":-8.9,"gyro_y_dps":41.0,"gyro_z_dps":34.7,"partial":true}
+{"type":"sample","t_ms":151974,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":152024,"mode":"nd_balancing","pitch_rad":-2.8082,"bal_err_rad":1.24,"bal_out_rad":0.8,"bal_ramp":0.61,"arm_l_tgt_rad":-4.85,"arm_r_tgt_rad":-3.14,"bal_nom_l_rad":-4.23,"bal_nom_r_rad":-2.52,"bal_sens":-1.28,"partial":true}
+{"type":"log","t_ms":152052,"level":"INFO","tag":"Controller","text":"BT input rate: 20 Hz (41 updates in 2000 ms)"}
+{"type":"log","t_ms":152053,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"log","t_ms":152252,"level":"INFO","tag":"Main","text":"Loop: 1073 Hz, avg=900 us, max=96448 us, n=2148"}
+{"type":"log","t_ms":152252,"level":"INFO","tag":"Main","text":"M5=67 us, Ctrl=79 us, Motor=115 us, WiFi=19 us, Disp=217 us (avg)"}
+{"type":"log","t_ms":152263,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=12951"}
+{"type":"sample","t_ms":152275,"mode":"nd_balancing","pitch_rad":-2.9252,"bal_err_rad":1.35,"bal_out_rad":0.8,"bal_ramp":0.64,"arm_l_tgt_rad":-4.74,"arm_r_tgt_rad":-3.18,"bal_nom_l_rad":-4.16,"bal_nom_r_rad":-2.59,"bal_sens":-1.38,"partial":true}
+{"type":"sample","t_ms":152443,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.8292,"pitch_rate_rad_s":0.5253,"accel_x_g":-0.97,"accel_y_g":0.31,"accel_z_g":0.01,"gyro_x_dps":-11.8,"gyro_y_dps":42.3,"gyro_z_dps":30.1,"partial":true}
+{"type":"sample","t_ms":152474,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":152534,"mode":"nd_balancing","pitch_rad":-2.8554,"bal_err_rad":1.28,"bal_out_rad":0.8,"bal_ramp":0.68,"arm_l_tgt_rad":-4.64,"arm_r_tgt_rad":-3.22,"bal_nom_l_rad":-4.1,"bal_nom_r_rad":-2.67,"bal_sens":-1.47,"partial":true}
+{"type":"sample","t_ms":152784,"mode":"nd_balancing","pitch_rad":3.0421,"bal_err_rad":-4.61,"bal_out_rad":-0.8,"bal_ramp":0.71,"arm_l_tgt_rad":-3.52,"arm_r_tgt_rad":-2.23,"bal_nom_l_rad":-4.04,"bal_nom_r_rad":-2.75,"bal_sens":-1.55,"partial":true}
+{"type":"sample","t_ms":152952,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-3.0945,"pitch_rate_rad_s":0.6178,"accel_x_g":-1.06,"accel_y_g":0.05,"accel_z_g":0.02,"gyro_x_dps":-9.8,"gyro_y_dps":42.8,"gyro_z_dps":35.4,"partial":true}
+{"type":"sample","t_ms":152981,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":153035,"mode":"nd_balancing","pitch_rad":-3.0491,"bal_err_rad":1.48,"bal_out_rad":0.8,"bal_ramp":0.74,"arm_l_tgt_rad":-4.47,"arm_r_tgt_rad":-3.32,"bal_nom_l_rad":-3.97,"bal_nom_r_rad":-2.82,"bal_sens":-1.62,"partial":true}
+{"type":"sample","t_ms":153321,"mode":"nd_balancing","pitch_rad":-3.0159,"bal_err_rad":1.45,"bal_out_rad":0.8,"bal_ramp":0.77,"arm_l_tgt_rad":-4.37,"arm_r_tgt_rad":-3.38,"bal_nom_l_rad":-3.9,"bal_nom_r_rad":-2.91,"bal_sens":-1.7,"partial":true}
+{"type":"sample","t_ms":153461,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":3.07,"pitch_rate_rad_s":-0.2531,"accel_x_g":-0.98,"accel_y_g":-0.07,"accel_z_g":-0.05,"gyro_x_dps":-6.0,"gyro_y_dps":41.5,"gyro_z_dps":-14.5,"partial":true}
+{"type":"sample","t_ms":153493,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":153571,"mode":"nd_balancing","pitch_rad":3.0107,"bal_err_rad":-4.58,"bal_out_rad":-0.8,"bal_ramp":0.81,"arm_l_tgt_rad":-3.38,"arm_r_tgt_rad":-2.53,"bal_nom_l_rad":-3.84,"bal_nom_r_rad":-2.98,"bal_sens":-1.75,"partial":true}
+{"type":"sample","t_ms":153821,"mode":"nd_balancing","pitch_rad":-3.0089,"bal_err_rad":1.44,"bal_out_rad":0.8,"bal_ramp":0.84,"arm_l_tgt_rad":-4.22,"arm_r_tgt_rad":-3.5,"bal_nom_l_rad":-3.78,"bal_nom_r_rad":-3.06,"bal_sens":-1.8,"partial":true}
+{"type":"sample","t_ms":153965,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.8885,"pitch_rate_rad_s":0.9477,"accel_x_g":-1.03,"accel_y_g":0.27,"accel_z_g":-0.05,"gyro_x_dps":-1.9,"gyro_y_dps":39.5,"gyro_z_dps":54.3,"partial":true}
+{"type":"sample","t_ms":153991,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":154052,"level":"INFO","tag":"Controller","text":"BT input rate: 21 Hz (42 updates in 2000 ms)"}
+{"type":"log","t_ms":154053,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":154072,"mode":"nd_balancing","pitch_rad":-2.7768,"bal_err_rad":1.21,"bal_out_rad":0.8,"bal_ramp":0.87,"arm_l_tgt_rad":-4.15,"arm_r_tgt_rad":-3.57,"bal_nom_l_rad":-3.71,"bal_nom_r_rad":-3.13,"bal_sens":-1.84,"partial":true}
+{"type":"log","t_ms":154251,"level":"INFO","tag":"Main","text":"Loop: 971 Hz, avg=982 us, max=95736 us, n=1943"}
+{"type":"log","t_ms":154252,"level":"INFO","tag":"Main","text":"M5=69 us, Ctrl=84 us, Motor=120 us, WiFi=21 us, Disp=279 us (avg)"}
+{"type":"log","t_ms":154262,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=28479"}
+{"type":"sample","t_ms":154325,"mode":"nd_balancing","pitch_rad":3.0875,"bal_err_rad":-4.66,"bal_out_rad":-0.8,"bal_ramp":0.9,"arm_l_tgt_rad":-3.22,"arm_r_tgt_rad":-2.78,"bal_nom_l_rad":-3.65,"bal_nom_r_rad":-3.21,"bal_sens":-1.87,"partial":true}
+{"type":"sample","t_ms":154488,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":154557,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":2.8205,"pitch_rate_rad_s":0.9652,"accel_x_g":-0.95,"accel_y_g":-0.32,"accel_z_g":-0.04,"gyro_x_dps":-7.5,"gyro_y_dps":41.1,"gyro_z_dps":55.3,"partial":true}
+{"type":"sample","t_ms":154573,"mode":"nd_balancing","pitch_rad":2.8205,"bal_err_rad":-4.39,"bal_out_rad":-0.8,"bal_ramp":0.93,"arm_l_tgt_rad":-3.17,"arm_r_tgt_rad":-2.86,"bal_nom_l_rad":-3.59,"bal_nom_r_rad":-3.28,"bal_sens":-1.89,"partial":true}
+{"type":"sample","t_ms":154823,"mode":"nd_balancing","pitch_rad":-2.988,"bal_err_rad":1.42,"bal_out_rad":0.8,"bal_ramp":0.96,"arm_l_tgt_rad":-3.95,"arm_r_tgt_rad":-3.78,"bal_nom_l_rad":-3.53,"bal_nom_r_rad":-3.36,"bal_sens":-1.9,"partial":true}
+{"type":"sample","t_ms":154995,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":155057,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.8239,"pitch_rate_rad_s":0.9425,"accel_x_g":-0.91,"accel_y_g":0.3,"accel_z_g":-0.06,"gyro_x_dps":-6.8,"gyro_y_dps":40.7,"gyro_z_dps":54.0,"partial":true}
+{"type":"sample","t_ms":155074,"mode":"nd_balancing","pitch_rad":-2.8065,"bal_err_rad":1.23,"bal_out_rad":0.8,"bal_ramp":0.99,"arm_l_tgt_rad":-3.88,"arm_r_tgt_rad":-3.85,"bal_nom_l_rad":-3.46,"bal_nom_r_rad":-3.43,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":155330,"mode":"nd_balancing","pitch_rad":-3.0456,"bal_err_rad":1.47,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":155497,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":155557,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":1.6511,"pitch_rate_rad_s":1.7593,"accel_x_g":-0.02,"accel_y_g":-0.19,"accel_z_g":0.0,"gyro_x_dps":-4.9,"gyro_y_dps":38.5,"gyro_z_dps":100.8,"partial":true}
+{"type":"sample","t_ms":155579,"mode":"nd_balancing","pitch_rad":2.9793,"bal_err_rad":-4.55,"bal_out_rad":-0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.03,"arm_r_tgt_rad":-3.03,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":155831,"mode":"nd_balancing","pitch_rad":3.1137,"bal_err_rad":-4.69,"bal_out_rad":-0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.03,"arm_r_tgt_rad":-3.03,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":155995,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":156052,"level":"INFO","tag":"Controller","text":"BT input rate: 17 Hz (34 updates in 2000 ms)"}
+{"type":"log","t_ms":156053,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":156065,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.6669,"pitch_rate_rad_s":1.775,"accel_x_g":-0.78,"accel_y_g":0.4,"accel_z_g":-0.15,"gyro_x_dps":-2.7,"gyro_y_dps":37.4,"gyro_z_dps":101.7,"partial":true}
+{"type":"sample","t_ms":156079,"mode":"nd_balancing","pitch_rad":-2.2497,"bal_err_rad":0.68,"bal_out_rad":0.61,"bal_ramp":1.0,"arm_l_tgt_rad":-3.77,"arm_r_tgt_rad":-3.77,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"log","t_ms":156251,"level":"INFO","tag":"Main","text":"Loop: 965 Hz, avg=976 us, max=95772 us, n=1930"}
+{"type":"log","t_ms":156251,"level":"INFO","tag":"Main","text":"M5=79 us, Ctrl=83 us, Motor=116 us, WiFi=35 us, Disp=242 us (avg)"}
+{"type":"log","t_ms":156262,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=33763"}
+{"type":"sample","t_ms":156329,"mode":"nd_balancing","pitch_rad":-2.8763,"bal_err_rad":1.31,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":156499,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":156570,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":3.0439,"pitch_rate_rad_s":-1.7541,"accel_x_g":-0.9,"accel_y_g":-0.09,"accel_z_g":-0.01,"gyro_x_dps":-5.0,"gyro_y_dps":40.5,"gyro_z_dps":-100.5,"partial":true}
+{"type":"sample","t_ms":156581,"mode":"nd_balancing","pitch_rad":3.0229,"bal_err_rad":-4.59,"bal_out_rad":-0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.03,"arm_r_tgt_rad":-3.03,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":156831,"mode":"nd_balancing","pitch_rad":2.913,"bal_err_rad":-4.48,"bal_out_rad":-0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.03,"arm_r_tgt_rad":-3.03,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":157005,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":157070,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-3.0997,"pitch_rate_rad_s":1.323,"accel_x_g":-1.13,"accel_y_g":0.05,"accel_z_g":-0.01,"gyro_x_dps":-6.6,"gyro_y_dps":41.0,"gyro_z_dps":75.8,"partial":true}
+{"type":"sample","t_ms":157081,"mode":"nd_balancing","pitch_rad":-3.0264,"bal_err_rad":1.46,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":157332,"mode":"nd_balancing","pitch_rad":-2.9287,"bal_err_rad":1.36,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":157507,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":157575,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.8205,"pitch_rate_rad_s":0.1484,"accel_x_g":-0.96,"accel_y_g":0.32,"accel_z_g":-0.03,"gyro_x_dps":-5.9,"gyro_y_dps":41.1,"gyro_z_dps":8.5,"partial":true}
+{"type":"sample","t_ms":157582,"mode":"nd_balancing","pitch_rad":-2.8205,"bal_err_rad":1.25,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":157833,"mode":"nd_balancing","pitch_rad":2.7349,"bal_err_rad":-4.31,"bal_out_rad":-0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.03,"arm_r_tgt_rad":-3.03,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":158016,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":158052,"level":"INFO","tag":"Controller","text":"BT input rate: 21 Hz (43 updates in 2000 ms)"}
+{"type":"log","t_ms":158053,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":158075,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":3.0037,"pitch_rate_rad_s":1.9373,"accel_x_g":-1.16,"accel_y_g":-0.16,"accel_z_g":-0.09,"gyro_x_dps":-6.5,"gyro_y_dps":41.3,"gyro_z_dps":111.0,"partial":true}
+{"type":"sample","t_ms":158082,"mode":"nd_balancing","pitch_rad":3.0037,"bal_err_rad":-4.58,"bal_out_rad":-0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.03,"arm_r_tgt_rad":-3.03,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"log","t_ms":158251,"level":"INFO","tag":"Main","text":"Loop: 1170 Hz, avg=825 us, max=57365 us, n=2340"}
+{"type":"log","t_ms":158252,"level":"INFO","tag":"Main","text":"M5=65 us, Ctrl=81 us, Motor=127 us, WiFi=19 us, Disp=181 us (avg)"}
+{"type":"log","t_ms":158262,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=30599"}
+{"type":"sample","t_ms":158337,"mode":"nd_balancing","pitch_rad":-3.1119,"bal_err_rad":1.54,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":158516,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":158576,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-2.9409,"pitch_rate_rad_s":0.7173,"accel_x_g":-1.06,"accel_y_g":0.21,"accel_z_g":-0.06,"gyro_x_dps":-8.0,"gyro_y_dps":41.1,"gyro_z_dps":41.1,"partial":true}
+{"type":"sample","t_ms":158586,"mode":"nd_balancing","pitch_rad":-2.9706,"bal_err_rad":1.4,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":158836,"mode":"nd_balancing","pitch_rad":-3.1364,"bal_err_rad":1.56,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":159019,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":159081,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":2.8536,"pitch_rate_rad_s":-0.0349,"accel_x_g":-0.98,"accel_y_g":-0.29,"accel_z_g":-0.01,"gyro_x_dps":-6.0,"gyro_y_dps":41.4,"gyro_z_dps":-2.0,"partial":true}
+{"type":"sample","t_ms":159086,"mode":"nd_balancing","pitch_rad":2.8536,"bal_err_rad":-4.43,"bal_out_rad":-0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.03,"arm_r_tgt_rad":-3.03,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":159339,"mode":"nd_balancing","pitch_rad":-2.9426,"bal_err_rad":1.37,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"log","t_ms":160251,"level":"INFO","tag":"Main","text":"Loop: 1045 Hz, avg=898 us, max=79153 us, n=2090"}
+{"type":"log","t_ms":160252,"level":"INFO","tag":"Main","text":"M5=67 us, Ctrl=84 us, Motor=115 us, WiFi=19 us, Disp=232 us (avg)"}
+{"type":"log","t_ms":160262,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=14703"}
+{"type":"sample","t_ms":160362,"mode":"nd_balancing","pitch_rad":-3.1346,"bal_err_rad":1.56,"bal_out_rad":0.8,"bal_ramp":1.0,"arm_l_tgt_rad":-3.87,"arm_r_tgt_rad":-3.87,"bal_nom_l_rad":-3.45,"bal_nom_r_rad":-3.45,"bal_sens":-1.91,"partial":true}
+{"type":"sample","t_ms":160541,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"event","index":12,"t_ms":160581,"name":"balance_lost","a":-0.0908,"b":0.0,"text":"[NoseDown] Lost balance (pitch=5.2 deg) -- re-entering tipping"}
+{"type":"event","index":13,"t_ms":160581,"name":"mode_change","a":22.0,"b":21.0,"old":"nd_balancing","new":"nd_tipping"}
+{"type":"log","t_ms":160582,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=5.2 deg, confirm=0/10, elapsed=2 ms"}
+{"type":"sample","t_ms":160595,"mode":"nd_tipping","flags":["upside_down"],"pitch_rad":-2.4138,"pitch_rate_rad_s":1.9757,"accel_x_g":-0.66,"accel_y_g":0.58,"accel_z_g":0.3,"gyro_x_dps":-5.7,"gyro_y_dps":45.2,"gyro_z_dps":113.2,"partial":true}
+{"type":"sample","t_ms":161045,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":161083,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=133.7 deg, confirm=0/10, elapsed=502 ms"}
+{"type":"sample","t_ms":161100,"mode":"nd_tipping","flags":["upside_down"],"pitch_rad":-2.0368,"pitch_rate_rad_s":3.4976,"accel_x_g":-0.43,"accel_y_g":0.86,"accel_z_g":-0.03,"gyro_x_dps":-7.9,"gyro_y_dps":35.0,"gyro_z_dps":200.4,"partial":true}
+{"type":"event","index":14,"t_ms":161382,"name":"balance_engaged","a":-1.4224,"b":0.0,"text":"[NoseDown] Pitch 81.5 deg confirmed -- PID engaged, ramping arms slowly"}
+{"type":"event","index":15,"t_ms":161382,"name":"mode_change","a":21.0,"b":22.0,"old":"nd_tipping","new":"nd_balancing"}
+{"type":"sample","t_ms":161384,"mode":"nd_balancing","pitch_rad":-1.4224,"bal_err_rad":-0.15,"bal_out_rad":-0.8,"bal_ramp":0.0,"arm_l_tgt_rad":-6.13,"arm_r_tgt_rad":-1.73,"bal_nom_l_rad":-5.45,"bal_nom_r_rad":-1.05,"bal_sens":1.17,"partial":true}
+{"type":"sample","t_ms":161555,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":161607,"mode":"nd_balancing","flags":[],"pitch_rad":-1.583,"pitch_rate_rad_s":-0.0925,"accel_x_g":-0.01,"accel_y_g":1.02,"accel_z_g":-0.02,"gyro_x_dps":-5.8,"gyro_y_dps":6.8,"gyro_z_dps":-5.3,"partial":true}
+{"type":"sample","t_ms":161633,"mode":"nd_balancing","pitch_rad":-1.6808,"bal_err_rad":0.11,"bal_out_rad":0.12,"bal_ramp":0.03,"arm_l_tgt_rad":-5.27,"arm_r_tgt_rad":-1.01,"bal_nom_l_rad":-5.39,"bal_nom_r_rad":-1.13,"bal_sens":1.06,"partial":true}
+{"type":"sample","t_ms":161883,"mode":"nd_balancing","pitch_rad":-1.5359,"bal_err_rad":-0.03,"bal_out_rad":-0.26,"bal_ramp":0.06,"arm_l_tgt_rad":-5.6,"arm_r_tgt_rad":-1.47,"bal_nom_l_rad":-5.32,"bal_nom_r_rad":-1.2,"bal_sens":0.94,"partial":true}
+{"type":"log","t_ms":162053,"level":"INFO","tag":"Controller","text":"BT input rate: 13 Hz (26 updates in 2000 ms)"}
+{"type":"log","t_ms":162053,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":162065,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":162148,"mode":"nd_balancing","flags":[],"pitch_rad":-1.7069,"pitch_rate_rad_s":0.6056,"accel_x_g":-0.11,"accel_y_g":0.78,"accel_z_g":0.21,"gyro_x_dps":-13.5,"gyro_y_dps":45.0,"gyro_z_dps":34.7,"partial":true}
+{"type":"sample","t_ms":162154,"mode":"nd_balancing","pitch_rad":-1.7069,"bal_err_rad":0.14,"bal_out_rad":-0.02,"bal_ramp":0.1,"arm_l_tgt_rad":-5.28,"arm_r_tgt_rad":-1.3,"bal_nom_l_rad":-5.26,"bal_nom_r_rad":-1.28,"bal_sens":0.81,"partial":true}
+{"type":"log","t_ms":162251,"level":"INFO","tag":"Main","text":"Loop: 1890 Hz, avg=505 us, max=53414 us, n=3781"}
+{"type":"log","t_ms":162251,"level":"INFO","tag":"Main","text":"M5=55 us, Ctrl=56 us, Motor=57 us, WiFi=16 us, Disp=116 us (avg)"}
+{"type":"log","t_ms":162262,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=11899"}
+{"type":"sample","t_ms":162399,"mode":"nd_balancing","pitch_rad":-1.5935,"bal_err_rad":0.02,"bal_out_rad":-0.33,"bal_ramp":0.13,"arm_l_tgt_rad":-5.68,"arm_r_tgt_rad":-1.84,"bal_nom_l_rad":-5.2,"bal_nom_r_rad":-1.36,"bal_sens":0.68,"partial":true}
+{"type":"sample","t_ms":162575,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":162650,"mode":"nd_balancing","flags":[],"pitch_rad":-1.8117,"pitch_rate_rad_s":1.0507,"accel_x_g":-0.21,"accel_y_g":0.86,"accel_z_g":-0.03,"gyro_x_dps":-7.9,"gyro_y_dps":33.2,"gyro_z_dps":60.2,"partial":true}
+{"type":"sample","t_ms":162651,"mode":"nd_balancing","pitch_rad":-1.8117,"bal_err_rad":0.24,"bal_out_rad":-0.01,"bal_ramp":0.16,"arm_l_tgt_rad":-5.16,"arm_r_tgt_rad":-1.45,"bal_nom_l_rad":-5.13,"bal_nom_r_rad":-1.43,"bal_sens":0.55,"partial":true}
+{"type":"sample","t_ms":162903,"mode":"nd_balancing","pitch_rad":-1.6685,"bal_err_rad":0.1,"bal_out_rad":-0.26,"bal_ramp":0.19,"arm_l_tgt_rad":-5.7,"arm_r_tgt_rad":-2.14,"bal_nom_l_rad":-5.07,"bal_nom_r_rad":-1.51,"bal_sens":0.42,"partial":true}
+{"type":"sample","t_ms":163075,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":163177,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-1.8134,"pitch_rate_rad_s":1.4748,"accel_x_g":-0.26,"accel_y_g":1.04,"accel_z_g":0.02,"gyro_x_dps":-7.8,"gyro_y_dps":28.4,"gyro_z_dps":84.5,"partial":true}
+{"type":"sample","t_ms":163180,"mode":"nd_balancing","pitch_rad":-1.8134,"bal_err_rad":0.24,"bal_out_rad":-0.22,"bal_ramp":0.22,"arm_l_tgt_rad":-5.83,"arm_r_tgt_rad":-2.42,"bal_nom_l_rad":-5.0,"bal_nom_r_rad":-1.59,"bal_sens":0.27,"partial":true}
+{"type":"sample","t_ms":163429,"mode":"nd_balancing","pitch_rad":-1.7645,"bal_err_rad":0.19,"bal_out_rad":-0.21,"bal_ramp":0.26,"arm_l_tgt_rad":-5.59,"arm_r_tgt_rad":-1.01,"bal_nom_l_rad":-4.94,"bal_nom_r_rad":-1.66,"bal_sens":0.13,"partial":true}
+{"type":"sample","t_ms":163574,"mode":"nd_balancing","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":163679,"mode":"nd_balancing","flags":["upside_down"],"pitch_rad":-1.9949,"pitch_rate_rad_s":4.4646,"accel_x_g":-0.33,"accel_y_g":0.73,"accel_z_g":0.08,"gyro_x_dps":-8.2,"gyro_y_dps":36.1,"gyro_z_dps":255.8,"partial":true}
+{"type":"sample","t_ms":163682,"mode":"nd_balancing","pitch_rad":-1.9949,"bal_err_rad":0.42,"bal_out_rad":-0.8,"bal_ramp":0.29,"arm_l_tgt_rad":-7.3,"arm_r_tgt_rad":0.68,"bal_nom_l_rad":-4.88,"bal_nom_r_rad":-1.74,"bal_sens":-0.01,"partial":true}
+{"type":"event","index":16,"t_ms":163809,"name":"balance_lost","a":-0.0349,"b":0.0,"text":"[NoseDown] Lost balance (pitch=2.0 deg) -- re-entering tipping"}
+{"type":"event","index":17,"t_ms":163809,"name":"mode_change","a":22.0,"b":21.0,"old":"nd_balancing","new":"nd_tipping"}
+{"type":"log","t_ms":163811,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=2.0 deg, confirm=0/10, elapsed=2 ms"}
+{"type":"log","t_ms":164052,"level":"INFO","tag":"Controller","text":"BT input rate: 17 Hz (34 updates in 2000 ms)"}
+{"type":"log","t_ms":164053,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":164075,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":164187,"mode":"nd_tipping","flags":[],"pitch_rad":-0.9687,"pitch_rate_rad_s":4.4663,"accel_x_g":0.89,"accel_y_g":1.3,"accel_z_g":-0.84,"gyro_x_dps":8.5,"gyro_y_dps":-196.5,"gyro_z_dps":255.9,"partial":true}
+{"type":"log","t_ms":164251,"level":"INFO","tag":"Main","text":"Loop: 1160 Hz, avg=833 us, max=109341 us, n=2321"}
+{"type":"log","t_ms":164251,"level":"INFO","tag":"Main","text":"M5=63 us, Ctrl=70 us, Motor=88 us, WiFi=18 us, Disp=259 us (avg)"}
+{"type":"log","t_ms":164264,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=21563"}
+{"type":"log","t_ms":164353,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=14.8 deg, confirm=0/10, elapsed=544 ms"}
+{"type":"sample","t_ms":164575,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"event","index":18,"t_ms":164622,"name":"balance_engaged","a":-3.0334,"b":0.0,"text":"[NoseDown] Pitch 173.8 deg confirmed -- PID engaged, ramping arms slowly"}
+{"type":"event","index":19,"t_ms":164622,"name":"mode_change","a":21.0,"b":22.0,"old":"nd_tipping","new":"nd_balancing"}
+{"type":"log","t_ms":164623,"level":"INFO","tag":"Motor","text":"Stopped motor 127 (clearFaults=1)"}
+{"type":"log","t_ms":164656,"level":"INFO","tag":"Motor","text":"Enabled motor 127"}
+{"type":"log","t_ms":164657,"level":"INFO","tag":"Trim","text":"Initialized motor 127 for trim (stop->PP->enable)"}
+{"type":"sample","t_ms":164658,"mode":"nd_balancing","pitch_rad":-3.0334,"bal_err_rad":1.46,"bal_out_rad":0.8,"bal_ramp":0.0,"arm_l_tgt_rad":-4.77,"arm_r_tgt_rad":-0.37,"bal_nom_l_rad":-5.45,"bal_nom_r_rad":-1.05,"bal_sens":1.17,"partial":true}
+{"type":"log","t_ms":164672,"level":"INFO","tag":"Motor","text":"Stopped motor 127 (clearFaults=1)"}
+{"type":"log","t_ms":164703,"level":"INFO","tag":"Motor","text":"Enabled motor 127"}
+{"type":"log","t_ms":164704,"level":"INFO","tag":"Trim","text":"Initialized motor 127 for trim (stop->PP->enable)"}
+{"type":"log","t_ms":164704,"level":"INFO","tag":"Motor","text":"Stopped motor 126 (clearFaults=1)"}
+{"type":"log","t_ms":164735,"level":"INFO","tag":"Motor","text":"Enabled motor 126"}
+{"type":"log","t_ms":164736,"level":"INFO","tag":"Trim","text":"Initialized motor 126 for trim (stop->PP->enable)"}
+{"type":"sample","t_ms":164781,"mode":"nd_balancing","flags":[],"pitch_rad":0.11,"pitch_rate_rad_s":0.7645,"accel_x_g":4.59,"accel_y_g":-0.5,"accel_z_g":2.4,"gyro_x_dps":3.0,"gyro_y_dps":-4.9,"gyro_z_dps":43.8,"partial":true}
+{"type":"event","index":20,"t_ms":164782,"name":"balance_lost","a":-0.11,"b":0.0,"text":"[NoseDown] Lost balance (pitch=6.3 deg) -- re-entering tipping"}
+{"type":"event","index":21,"t_ms":164782,"name":"mode_change","a":22.0,"b":21.0,"old":"nd_balancing","new":"nd_tipping"}
+{"type":"log","t_ms":164792,"level":"INFO","tag":"Motor","text":"Stopped motor 127 (clearFaults=1)"}
+{"type":"log","t_ms":164813,"level":"INFO","tag":"Motor","text":"Enabled motor 127"}
+{"type":"log","t_ms":164813,"level":"INFO","tag":"Trim","text":"Initialized motor 127 for trim (stop->PP->enable)"}
+{"type":"log","t_ms":164814,"level":"INFO","tag":"Motor","text":"Stopped motor 126 (clearFaults=1)"}
+{"type":"log","t_ms":164844,"level":"INFO","tag":"Motor","text":"Enabled motor 126"}
+{"type":"log","t_ms":164845,"level":"INFO","tag":"Trim","text":"Initialized motor 126 for trim (stop->PP->enable)"}
+{"type":"log","t_ms":164899,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=12.3 deg, confirm=0/10, elapsed=117 ms"}
+{"type":"sample","t_ms":165076,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":165286,"mode":"nd_tipping","flags":[],"pitch_rad":0.075,"pitch_rate_rad_s":0.6842,"accel_x_g":0.94,"accel_y_g":-0.07,"accel_z_g":-0.03,"gyro_x_dps":-5.6,"gyro_y_dps":41.1,"gyro_z_dps":39.2,"partial":true}
+{"type":"log","t_ms":165412,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=3.8 deg, confirm=0/10, elapsed=631 ms"}
+{"type":"sample","t_ms":165592,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":165813,"mode":"nd_tipping","flags":[],"pitch_rad":0.0698,"pitch_rate_rad_s":0.6842,"accel_x_g":0.97,"accel_y_g":-0.07,"accel_z_g":-0.02,"gyro_x_dps":-6.2,"gyro_y_dps":40.9,"gyro_z_dps":39.2,"partial":true}
+{"type":"log","t_ms":165913,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=3.9 deg, confirm=0/10, elapsed=1132 ms"}
+{"type":"log","t_ms":166072,"level":"INFO","tag":"Controller","text":"BT input rate: 12 Hz (25 updates in 2019 ms)"}
+{"type":"log","t_ms":166073,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":166084,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":166271,"level":"INFO","tag":"Main","text":"Loop: 976 Hz, avg=990 us, max=118061 us, n=1972"}
+{"type":"log","t_ms":166272,"level":"INFO","tag":"Main","text":"M5=50 us, Ctrl=50 us, Motor=414 us, WiFi=16 us, Disp=241 us (avg)"}
+{"type":"log","t_ms":166282,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=14855"}
+{"type":"sample","t_ms":166314,"mode":"nd_tipping","flags":[],"pitch_rad":0.0698,"pitch_rate_rad_s":0.6842,"accel_x_g":0.97,"accel_y_g":-0.07,"accel_z_g":-0.02,"gyro_x_dps":-5.9,"gyro_y_dps":41.1,"gyro_z_dps":39.2,"partial":true}
+{"type":"log","t_ms":166425,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=3.9 deg, confirm=0/10, elapsed=1644 ms"}
+{"type":"sample","t_ms":166597,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":167445,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=4.1 deg, confirm=0/10, elapsed=2664 ms"}
+{"type":"sample","t_ms":167620,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":167945,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=3.9 deg, confirm=0/10, elapsed=3164 ms"}
+{"type":"sample","t_ms":167950,"mode":"nd_tipping","flags":[],"pitch_rad":0.0681,"pitch_rate_rad_s":0.6842,"accel_x_g":0.97,"accel_y_g":-0.07,"accel_z_g":-0.02,"gyro_x_dps":-5.8,"gyro_y_dps":41.1,"gyro_z_dps":39.2,"partial":true}
+{"type":"log","t_ms":168110,"level":"INFO","tag":"Controller","text":"BT input rate: 5 Hz (12 updates in 2038 ms)"}
+{"type":"log","t_ms":168111,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":168125,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":168309,"level":"INFO","tag":"Main","text":"Loop: 765 Hz, avg=1282 us, max=114859 us, n=1561"}
+{"type":"log","t_ms":168310,"level":"INFO","tag":"Main","text":"M5=51 us, Ctrl=54 us, Motor=715 us, WiFi=16 us, Disp=316 us (avg)"}
+{"type":"log","t_ms":168320,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=18103"}
+{"type":"sample","t_ms":168466,"mode":"nd_tipping","flags":[],"pitch_rad":0.0698,"pitch_rate_rad_s":0.6842,"accel_x_g":0.96,"accel_y_g":-0.07,"accel_z_g":-0.02,"gyro_x_dps":-6.2,"gyro_y_dps":41.0,"gyro_z_dps":39.2,"partial":true}
+{"type":"log","t_ms":168466,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=4.0 deg, confirm=0/10, elapsed=3685 ms"}
+{"type":"sample","t_ms":168642,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":168966,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=3.8 deg, confirm=0/10, elapsed=4185 ms"}
+{"type":"sample","t_ms":168969,"mode":"nd_tipping","flags":[],"pitch_rad":0.0698,"pitch_rate_rad_s":0.6842,"accel_x_g":0.96,"accel_y_g":-0.07,"accel_z_g":-0.02,"gyro_x_dps":-6.0,"gyro_y_dps":41.2,"gyro_z_dps":39.2,"partial":true}
+{"type":"sample","t_ms":169147,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":169485,"mode":"nd_tipping","flags":[],"pitch_rad":0.0698,"pitch_rate_rad_s":0.6824,"accel_x_g":0.97,"accel_y_g":-0.07,"accel_z_g":-0.02,"gyro_x_dps":-6.5,"gyro_y_dps":41.0,"gyro_z_dps":39.1,"partial":true}
+{"type":"log","t_ms":169486,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=4.0 deg, confirm=0/10, elapsed=4705 ms"}
+{"type":"sample","t_ms":169649,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"sample","t_ms":169984,"mode":"nd_tipping","flags":[],"pitch_rad":0.0698,"pitch_rate_rad_s":0.6842,"accel_x_g":0.96,"accel_y_g":-0.07,"accel_z_g":-0.02,"gyro_x_dps":-6.2,"gyro_y_dps":41.2,"gyro_z_dps":39.2,"partial":true}
+{"type":"log","t_ms":169986,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=4.0 deg, confirm=0/10, elapsed=5205 ms"}
+{"type":"log","t_ms":170159,"level":"INFO","tag":"Controller","text":"BT input rate: 5 Hz (11 updates in 2050 ms)"}
+{"type":"log","t_ms":170160,"level":"INFO","tag":"Controller","text":"Slot0 btns=0x0000 misc=0x0000 dpad=0x00 L2=0 R2=0"}
+{"type":"sample","t_ms":170161,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"log","t_ms":170359,"level":"INFO","tag":"Main","text":"Loop: 680 Hz, avg=1443 us, max=115145 us, n=1395"}
+{"type":"log","t_ms":170359,"level":"INFO","tag":"Main","text":"M5=53 us, Ctrl=58 us, Motor=787 us, WiFi=16 us, Disp=350 us (avg)"}
+{"type":"log","t_ms":170370,"level":"INFO","tag":"Main","text":"Controllers=1, Motors=2, Heap=18367"}
+{"type":"sample","t_ms":170511,"mode":"nd_tipping","flags":[],"pitch_rad":0.0698,"pitch_rate_rad_s":0.6842,"accel_x_g":0.96,"accel_y_g":-0.07,"accel_z_g":-0.02,"gyro_x_dps":-6.3,"gyro_y_dps":41.1,"gyro_z_dps":39.2,"partial":true}
+{"type":"log","t_ms":170513,"level":"INFO","tag":"NoseDown","text":"Tipping: pitch=4.0 deg, confirm=0/10, elapsed=5731 ms"}
+{"type":"sample","t_ms":170664,"mode":"nd_tipping","drive_l":0.0,"drive_r":0.0,"ppm_l_us":1500,"ppm_r_us":1500,"partial":true}
+{"type":"footer","samples":211,"first_seq":null,"last_seq":null,"gaps":4,"dropped":null,"first_t_ms":128695,"last_t_ms":170664,"events":21,"logs":123}
