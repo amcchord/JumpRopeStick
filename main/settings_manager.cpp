@@ -94,31 +94,46 @@ void SettingsManager::setAPreset(float left, float right) {
 float SettingsManager::getMotorAcceleration() const { return _motorAcceleration; }
 float SettingsManager::getMotorCurrentLimit() const { return _motorCurrentLimit; }
 
-void SettingsManager::setMotorSpeedLimit(float limit) {
+void SettingsManager::setMotorSpeedLimit(float limit, bool persist) {
     if (limit < 0.1f) { limit = 0.1f; }
     if (limit > 50.0f) { limit = 50.0f; }
     _motorSpeedLimit = limit;
     _motorParamsDirty = true;
-    saveSettings();
+    if (persist) {
+        saveSettings();
+    }
     LOG_INFO(TAG, "Motor speed limit updated: %.1f rad/s", _motorSpeedLimit);
 }
 
-void SettingsManager::setMotorAcceleration(float accel) {
+void SettingsManager::setMotorAcceleration(float accel, bool persist) {
     if (accel < 1.0f) { accel = 1.0f; }
     if (accel > 500.0f) { accel = 500.0f; }
     _motorAcceleration = accel;
     _motorParamsDirty = true;
-    saveSettings();
+    if (persist) {
+        saveSettings();
+    }
     LOG_INFO(TAG, "Motor acceleration updated: %.1f rad/s^2", _motorAcceleration);
 }
 
-void SettingsManager::setMotorCurrentLimit(float limit) {
+void SettingsManager::setMotorCurrentLimit(float limit, bool persist) {
     if (limit < 0.5f) { limit = 0.5f; }
     if (limit > 40.0f) { limit = 40.0f; }
     _motorCurrentLimit = limit;
     _motorParamsDirty = true;
-    saveSettings();
+    if (persist) {
+        saveSettings();
+    }
     LOG_INFO(TAG, "Motor current limit updated: %.1f A", _motorCurrentLimit);
+}
+
+void SettingsManager::save() {
+    saveSettings();
+}
+
+void SettingsManager::reload() {
+    loadSettings();
+    _motorParamsDirty = true;
 }
 
 bool SettingsManager::consumeMotorParamsDirty() {

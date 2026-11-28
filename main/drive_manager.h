@@ -47,6 +47,16 @@ public:
     // Clear drive override, returning to normal controller input.
     void clearOverride();
 
+    // True while an explicit override drives the wheels.
+    bool isOverrideActive() const;
+
+    // Safety: output exactly neutral (1500 us), bypassing smoothing and any
+    // override, while set (e-stop latched, OTA) ...
+    void setForceNeutral(bool force);
+    // ... and for at least `ms` from now (every e-stop latch, even one that
+    // was cleared before the drive task ran).
+    void forceNeutralFor(uint32_t ms);
+
 private:
     bool _initialized = false;
 
@@ -58,6 +68,10 @@ private:
 
     // Drive inversion (for upside-down driving) -- written CPU1, read CPU0
     volatile bool _inverted = false;
+
+    // Forced neutral -- written CPU1, read CPU0
+    volatile bool _forceNeutral = false;
+    volatile uint32_t _forceNeutralUntilMs = 0;
 
     // Drive override -- written CPU1, read CPU0
     volatile bool _overrideActive = false;

@@ -2,16 +2,48 @@
 
 A Bluetooth gamepad-controlled robot with articulated arms, running on an M5StickC Plus 2 (ESP32). Features CAN bus motor control for dual robot arms, servo-driven wheels, IMU-based self-righting and nose-down balancing, a WiFi web dashboard, and an on-device status display.
 
+It is also a development platform for closed-loop experiments. A host script or LLM agent can do all of the following without WiFi:
+* tune balance parameters at runtime;
+* start trials and record standardized telemetry;
+* flash new firmware.
+
+It does this through an **M5Stack Core2 BLE bridge** plugged into the computer.
+Current goals: robust nose-down balance, then arm motion while balancing, then jumping.
+
+```
+host (python -m jrs)  ──USB──▶  Core2 bridge  ──BLE──▶  robot       (or WiFi HTTP straight to the robot)
+```
+
+## Quick Start
+
+```bash
+git clone --recursive https://github.com/amcchord/JumpRopeStick.git && cd JumpRopeStick
+cp main/secrets.example.h main/secrets.h            # WiFi credentials (optional)
+tools/run_tests.sh                                  # host-side tests, no hardware needed
+~/.platformio/penv/bin/pio run -e m5stickc-plus2 -t upload    # robot, over USB
+~/.platformio/penv/bin/pio run -d bridge -t upload            # Core2 bridge, over USB
+PYTHONPATH=tools python3 -m jrs info                # talk to the robot through the bridge
+```
+
+Step-by-step procedures, including the first flash, OTA, rollback and recovery, are in
+[docs/operations/RUNBOOK.md](docs/operations/RUNBOOK.md). Agents should start with
+[AGENTS.md](AGENTS.md).
+
 ## Features
 
 - **Bluetooth Gamepad Control** -- Connect up to 4 controllers simultaneously via Bluepad32 (optimized for 8BitDo Pro 3)
 - **CAN Bus Arm Motors** -- Dual RobStride RS-02 motors in position-profiled mode for precise arm positioning
 - **Servo PPM Wheel Drive** -- Tank-style driving with expo curve, configurable slow mode (30% default), and exponential smoothing
 - **IMU Tricks** -- Upside-down detection with automatic drive inversion, self-righting sequence, and nose-down PID balance
-- **WiFi Web Dashboard** -- Real-time status monitoring via WebSocket at 10 Hz, plus a settings page for tuning motor parameters and button presets (persisted to NVS flash)
+- **WiFi Web Dashboard** -- Real-time status page (polls `/status` at 4 Hz), log viewer, and a settings page for tuning motor parameters and button presets (persisted to NVS flash)
 - **On-Device Display** -- 1.14" TFT LCD showing WiFi status, controller inputs, motor state, and system info at 5 Hz
 - **Configurable Button Presets** -- Y/B/A buttons support four modes: Position hold, Forward 360, Backward 360, and Ground Slap
 - **Home Preset Cycling** -- Four arm home positions (Front, Up, Back, L-Front/R-Back) with R2 trigger interpolation to target poses
+- **BLE Control Link** -- BTstack GATT service next to the Bluepad32 gamepad host. A Core2 bridge forwards a compact binary protocol between USB serial and BLE ([docs/protocol.md](docs/protocol.md))
+- **Safety for scripted control** -- Control lease with a 500 ms deadman, "human wins" gamepad override, latched e-stop (including an on-screen E-STOP on the bridge)
+- **Runtime Params** -- Balance PID, poses, timings, and drive shaping are tunable over BLE or WiFi without reflashing; saved only on request
+- **Standard Telemetry** -- 100 Hz, 43-field samples with units in the field names; a 60 s on-robot ring; live stream or download over BLE or WiFi; JSONL archive format and Markdown summaries for LLMs ([docs/telemetry.md](docs/telemetry.md))
+- **OTA Updates** -- Two app slots with bootloader rollback; update over WiFi (`pio run -e m5stickc-plus2-ota -t upload`) or over BLE via the bridge
 
 ## Hardware
 
@@ -101,10 +133,10 @@ Default presets: Y = Up (-1.79 rad), B = Back (-3.54 rad), A = Front (0.0 rad).
 
 JumpRopeStick runs on a dual-core ESP32 with a clear division of responsibilities:
 
-- **CPU0** -- Bluepad32 / BTstack (Bluetooth gamepad host) and the drive FreeRTOS task (servo PPM output at 100 Hz)
-- **CPU1** -- Main application loop (Arduino `setup()` / `loop()`) running all other modules
+- **CPU0** -- BTstack run loop (Bluepad32 gamepad host + the JRS BLE GATT server) and the drive FreeRTOS task (servo PPM output at 100 Hz)
+- **CPU1** -- Main application loop (Arduino `setup()` / `loop()`): 100 Hz control, link dispatch, telemetry recording, WiFi, display
 
-The main loop polls each module sequentially with no event bus or callback system between modules. This keeps the architecture simple and deterministic.
+The main loop polls each module sequentially with no event bus or callback system between modules. This keeps the architecture simple and deterministic. Details, threading and memory: [docs/architecture.md](docs/architecture.md).
 
 ### Modules
 
@@ -115,44 +147,51 @@ The main loop polls each module sequentially with no event bus or callback syste
 | **Motor Manager** | `motor_manager.h/.cpp` | CAN bus (TWAI) driver for RobStride motors -- scan, enable, position commands, status polling |
 | **Display Manager** | `display_manager.h/.cpp` | On-device LCD rendering via M5Unified double-buffered sprites at 5 Hz |
 | **WiFi Manager** | `wifi_manager.h/.cpp` | Auto-connect and reconnect with exponential backoff (1 s to 30 s) |
-| **Web Server** | `web_server.h/.cpp`, `web_ui.h` | HTTP server on port 80 + WebSocket at `/ws` broadcasting JSON status at 10 Hz |
+| **Web Server** | `web_server.h/.cpp`, `web_ui.h` | HTTP server on port 80: dashboard (polls `/status` at 4 Hz), settings, log viewer, `/api/*` |
 | **Settings Manager** | `settings_manager.h/.cpp` | NVS-persisted user settings (button presets, motor tuning parameters) |
 | **RobStride Protocol** | `robstride_protocol.h` | CAN frame ID encoding, parameter addresses, and protocol constants |
 | **Debug Log** | `debug_log.h/.cpp` | Severity-leveled serial logging (ERROR / WARN / INFO / DEBUG) |
+| **IMU** | `imu.h/.cpp` | 100 Hz pitch / gyro rate / upside-down detection |
+| **Arm Control** | `arm_control.h/.cpp` | D-pad trim, Sys zero, stick jog/spread, presets, R2 targets, Y/B/A actions, ground slap |
+| **Self-Right / Nose-Down** | `self_right.h/.cpp`, `nose_down.h/.cpp` | Select and X state machines (balance PID) |
+| **Robot Control** | `robot_control.h/.cpp` | Mode, e-stop / lease / OTA effects, active input (gamepad or link), telemetry recorder |
+| **BLE Link** | `ble_link.h/.cpp`, `jrs_link.gatt` | BTstack GATT server for the Core2 bridge (next to Bluepad32) |
+| **Link Service** | `link_service.h/.cpp`, `web_api.h/.cpp` | Link dispatcher over BLE and WiFi (`/api/*`) |
+| **OTA Manager** | `ota_manager.h/.cpp` | Firmware updates over WiFi or the link, rollback confirmation |
+| **Portable core** | `core/robot_*.h/.cpp` | Params registry, telemetry/event rings, dispatcher, lease, OTA session (host-tested in `tests/native`) |
 
 ## Project Structure
 
 ```
 JumpRopeStick/
-├── main/                          # Application source code
-│   ├── main.c                     # Bluepad32/BTstack init (runs on CPU0)
-│   ├── sketch.cpp                 # Arduino setup/loop (runs on CPU1)
-│   ├── config.h                   # All compile-time configuration
-│   ├── controller_manager.h/.cpp  # Bluetooth gamepad wrapper
-│   ├── drive_manager.h/.cpp       # Servo PPM wheel drive (FreeRTOS task)
-│   ├── motor_manager.h/.cpp       # CAN bus motor control (TWAI + RobStride)
-│   ├── display_manager.h/.cpp     # On-device LCD status display
-│   ├── wifi_manager.h/.cpp        # WiFi connection management
-│   ├── web_server.h/.cpp          # HTTP + WebSocket server
-│   ├── web_ui.h                   # Embedded HTML/JS dashboard
-│   ├── settings_manager.h/.cpp    # NVS-persisted user settings
-│   ├── robstride_protocol.h       # CAN protocol definitions
-│   └── debug_log.h/.cpp           # Serial debug logging
-├── components/                    # Git submodules
-│   ├── arduino/                   # Arduino core as ESP-IDF component
-│   ├── bluepad32/                 # Bluetooth gamepad library
-│   ├── bluepad32_arduino/         # Bluepad32 Arduino bindings
-│   └── btstack/                   # Bluetooth stack (replaces default ESP32 BT)
-├── docs/                          # Reference documentation
-│   ├── architecture.md            # System architecture and design decisions
-│   ├── hardware.md                # M5StickC Plus 2 hardware reference
-│   ├── controllers.md             # Controller and Bluepad32 reference
-│   ├── robstride_motors.md        # RobStride CAN motor protocol
-│   └── Positions.md               # Known arm positions
-├── patches/                       # ESP-IDF patches
-├── platformio.ini                 # PlatformIO build configuration
-├── sdkconfig.defaults             # ESP-IDF configuration defaults
-└── partitions.csv                 # Custom flash partition table
+├── AGENTS.md / CLAUDE.md          # Rules for coding agents (start here)
+├── WORKBOOK.md                    # Project map; docs/progress/ has current state, journal, decisions
+├── main/                          # Robot firmware (ESP-IDF "main" component, Arduino as a component)
+│   ├── main.c                     # Bluepad32/BTstack init (CPU0)
+│   ├── sketch.cpp                 # Arduino setup/loop (CPU1) -- thin orchestrator
+│   ├── core/                      # Portable robot logic (no Arduino/IDF; host-tested)
+│   ├── imu, arm_control, self_right, nose_down, robot_control  # control modules
+│   ├── ble_link, link_service, web_api, ota_manager            # BLE/WiFi link + OTA
+│   ├── jrs_link.gatt(.h)          # BTstack GATT database (generated header committed)
+│   ├── config.h, secrets.example.h
+│   └── controller/drive/motor/display/wifi/web/settings managers, debug_log
+├── bridge/                        # M5Stack Core2 BLE bridge firmware (own PlatformIO project)
+├── shared/
+│   ├── jrs_protocol/              # Header-only wire contract (robot, bridge, tests)
+│   └── telemetry_schema.json      # Telemetry schema -- source of truth
+├── tools/
+│   ├── jrs/                       # Python host package + CLI (python -m jrs)
+│   ├── examples/                  # balance_trial.py, param_sweep.py (closed-loop templates)
+│   ├── codegen/                   # telemetry header generator
+│   └── run_tests.sh               # all host-side checks
+├── tests/native/, tests/python/   # C++ and Python tests (incl. end-to-end link harness)
+├── telemetry/                     # Standardized runs (JSONL) + converted legacy logs
+├── components/                    # Bluepad32, BTstack, Arduino (submodule), console helpers
+├── docs/                          # protocol, telemetry, architecture, hardware, motors, controllers,
+│                                  # operations/RUNBOOK.md, progress/
+├── platformio.ini                 # m5stickc-plus2 (USB) and m5stickc-plus2-ota (WiFi OTA) envs
+├── sdkconfig.defaults
+└── partitions.csv                 # 2 x 3 MB OTA slots + rollback
 ```
 
 ## Building and Flashing
@@ -167,7 +206,7 @@ JumpRopeStick/
 The project uses git submodules for Bluepad32, BTstack, and the Arduino ESP-IDF component. Clone with `--recursive`:
 
 ```bash
-git clone --recursive https://github.com/your-username/JumpRopeStick.git
+git clone --recursive https://github.com/amcchord/JumpRopeStick.git
 cd JumpRopeStick
 ```
 
@@ -190,6 +229,35 @@ pio run -t upload
 pio device monitor
 ```
 
+### Firmware Updates (OTA) and Partitions
+
+The flash has two 3 MB app slots (`ota_0`, `ota_1`) with bootloader rollback.
+**The first flash after switching to this partition table must be over USB**
+(`pio run -e m5stickc-plus2 -t upload`); it writes the bootloader, partition
+table and `otadata`. NVS keeps its old offset, so saved settings survive.
+
+After that, update over WiFi with the host tool:
+
+```bash
+pio run -e m5stickc-plus2-ota -t upload --upload-port http://<robot-ip>
+# = PYTHONPATH=tools python -m jrs ota --via wifi --host http://<robot-ip> .pio/build/m5stickc-plus2-ota/firmware.bin
+```
+
+Always pass `http://<ip>`: a bare IP (or `*.local`) in `upload_port` makes
+PlatformIO silently switch to `espota`. OTA is only accepted while the robot
+is idle (no state machine running); it stops the arm motors and blocks input.
+A new image that does not run its main loop for ~15 s is rolled back on the
+next reset. If `sdkconfig.m5stickc-plus2` predates
+`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`, delete it so the defaults apply.
+
+### Runtime Params and the Link
+
+Balance, self-right, drive and link tuning values are runtime params
+(`main/core/robot_params.cpp`, defaults = `config.h`). They can be read and
+set over the BLE link (Core2 bridge) or WiFi (`GET/POST /api/params`) and are
+only written to NVS by `PARAM_STORE SAVE`. Protocol: [docs/protocol.md](docs/protocol.md),
+telemetry: [docs/telemetry.md](docs/telemetry.md).
+
 ### Framework Note
 
 This project uses the **ESP-IDF** framework with **Arduino added as a component** (not the Arduino framework directly). This is required because Bluepad32 replaces the standard ESP32 Bluetooth stack with BTstack, which is incompatible with Arduino-ESP32's built-in Bluetooth. The project is based on the [esp-idf-arduino-bluepad32-template](https://github.com/ricardoquesada/esp-idf-arduino-bluepad32-template).
@@ -198,12 +266,15 @@ This project uses the **ESP-IDF** framework with **Arduino added as a component*
 
 ### WiFi Credentials
 
-Edit `main/config.h`:
+Copy `main/secrets.example.h` to `main/secrets.h` (gitignored) and fill it in:
 
 ```cpp
-#define WIFI_SSID        "McLab"
-#define WIFI_PASSWORD    "gogogadget"
+#define WIFI_SSID        "your-ssid"
+#define WIFI_PASSWORD    "your-password"
 ```
+
+Without `secrets.h` the firmware builds and runs with WiFi disconnected; the BLE link still works.
+WiFi can also be switched off at runtime (`wifi.enabled` param) to free the radio for Bluetooth.
 
 ### Motor Tuning
 
@@ -236,12 +307,12 @@ Most Bluetooth Classic gamepads are supported (Sony DualSense/DualShock, Nintend
 
 Once WiFi is connected, the device logs its IP address to serial. Open `http://<device-ip>/` in a browser to access:
 
-- **Status page** -- Real-time controller inputs, motor positions, velocities, IMU pitch, system health (updated at 10 Hz via WebSocket)
+- **Status page** -- Real-time controller inputs, motor positions, velocities, IMU pitch, system health (polled at 4 Hz)
 - **Settings page** -- Adjust button preset positions and modes, motor speed/acceleration/current limits, and motor role assignments. Changes are saved to NVS flash and persist across reboots.
 
 ## Known Arm Positions
 
-Reference positions in radians (left motor / right motor in target space, before right-motor negation):
+Reference positions in radians, in target space (the right motor's command is negated before sending). For raw motor values and the balance poses, see [docs/hardware.md](docs/hardware.md#arm-positions-and-sign-conventions).
 
 | Position | Left | Right |
 |----------|------|-------|
@@ -259,7 +330,26 @@ Detailed reference documentation is available in the `docs/` directory:
 - **[hardware.md](docs/hardware.md)** -- M5StickC Plus 2 pin map, power management, display specs, IMU details, and datasheets
 - **[controllers.md](docs/controllers.md)** -- 8BitDo Pro 3 pairing, Bluepad32 API, controller data ranges, and WiFi/BT coexistence notes
 - **[robstride_motors.md](docs/robstride_motors.md)** -- RobStride RS-02 specs, CAN frame format, control modes, TWAI configuration, and error codes
-- **[Positions.md](docs/Positions.md)** -- Known arm motor positions
+- **[protocol.md](docs/protocol.md)** -- BLE/serial/WiFi link protocol, lease and e-stop semantics, bridge behaviour
+- **[telemetry.md](docs/telemetry.md)** -- Telemetry schema, units and sign conventions, JSONL run format, legacy conversion
+- **[operations/RUNBOOK.md](docs/operations/RUNBOOK.md)** -- Flashing, OTA, rollback, bridge bring-up, recovery
+- **[bridge/README.md](bridge/README.md)** -- Core2 bridge: build, buttons, screen legend, troubleshooting
+- **[telemetry/README.md](telemetry/README.md)** -- Where runs live and how to read them (people and LLMs)
+
+## Host Tools and Closed-Loop Testing
+
+```bash
+export PYTHONPATH=tools JRS_PORT=/dev/cu.usbserial-XXXX     # bridge port (see RUNBOOK §2)
+python3 -m jrs info                                          # firmware, schema hash, telemetry ring
+python3 -m jrs param list nd.                                # balance params
+python3 -m jrs stream --seconds 20 -o telemetry/runs/$(date +%F_%H%M)_idle.jsonl --summary
+python3 -m jrs download -o telemetry/runs/$(date +%F_%H%M)_last60s.jsonl
+python3 -m jrs telemetry summarize telemetry/legacy/2026-02-07_nose_down_balance.jsonl
+python3 tools/examples/balance_trial.py --sim --seconds 10 --set nd.kp=1.5   # try it with no hardware
+```
+
+Every command also works over WiFi (`--via wifi --host <ip>`) or against the built-in simulator (`--via sim`).
+BLE needs `pyserial` (`pip install -r tools/requirements.txt`, or use `~/.platformio/penv/bin/python`).
 
 ## License
 

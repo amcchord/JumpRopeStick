@@ -4,6 +4,7 @@
 
 #include "controller_manager.h"
 #include "debug_log.h"
+#include "robot_input.h"
 #include <Bluepad32.h>
 
 static const char* TAG = "Controller";
@@ -16,6 +17,24 @@ static ControllerState s_states[CONTROLLER_MAX_COUNT];
 
 // Global instance
 ControllerManager g_controllerManager;
+
+// Active input (see selectActive). s_activeState is written on CPU1 and
+// copied by the drive task on CPU0 under s_activeMux.
+static ControllerState s_linkState;
+static ControllerState s_activeState;
+static volatile InputSource s_activeSource = InputSource::None;
+static portMUX_TYPE s_activeMux = portMUX_INITIALIZER_UNLOCKED;
+
+// Physical gamepad press / activity detection (per update())
+struct PhysicalPrev {
+    uint16_t buttons;
+    uint16_t misc;
+    uint8_t dpad;
+};
+static PhysicalPrev s_physPrev[CONTROLLER_MAX_COUNT];
+static bool s_physNewPress = false;
+static bool s_physActive = false;
+static jrs::robot::PressSwallow s_swallow;
 
 // ---------------------------------------------------------------------------
 // Static Bluepad32 callbacks
@@ -99,7 +118,7 @@ bool ControllerManager::update() {
     bool dataUpdated = BP32.update();
 
     if (dataUpdated) {
-        s_btUpdateCount++;
+        s_btUpdateCount = s_btUpdateCount + 1;
 
         for (int i = 0; i < BP32_MAX_GAMEPADS; i++) {
             ControllerPtr ctl = s_rawControllers[i];
@@ -145,6 +164,28 @@ bool ControllerManager::update() {
         }
     }
 
+    // Human-override detection for the link lease ("a human always wins")
+    s_physNewPress = false;
+    s_physActive = false;
+    for (int i = 0; i < CONTROLLER_MAX_COUNT; i++) {
+        const ControllerState& st = s_states[i];
+        PhysicalPrev& prev = s_physPrev[i];
+        if (!st.connected) {
+            prev = {0, 0, 0};
+            continue;
+        }
+        if ((st.buttons & ~prev.buttons) || (st.miscButtons & ~prev.misc) || (st.dpad & ~prev.dpad)) {
+            s_physNewPress = true;
+        }
+        if (st.buttons || st.miscButtons || st.dpad || st.lx || st.ly || st.rx || st.ry ||
+            st.l2 > R2_TRIGGER_DEADZONE || st.r2 > R2_TRIGGER_DEADZONE) {
+            s_physActive = true;
+        }
+        prev.buttons = st.buttons;
+        prev.misc = st.miscButtons;
+        prev.dpad = st.dpad;
+    }
+
     return dataUpdated;
 }
 
@@ -164,6 +205,102 @@ int ControllerManager::getConnectedCount() const {
         }
     }
     return count;
+}
+
+// ---------------------------------------------------------------------------
+// Active input
+// ---------------------------------------------------------------------------
+
+static int16_t clampAxis(int16_t v) {
+    if (v > 512) { return 512; }
+    if (v < -512) { return -512; }
+    return v;
+}
+
+static int16_t clampTrigger(uint16_t v) {
+    return (int16_t)(v > 1023 ? 1023 : v);
+}
+
+void ControllerManager::setLinkInput(int16_t lx, int16_t ly, int16_t rx, int16_t ry,
+                                     uint16_t l2, uint16_t r2, uint16_t buttons,
+                                     uint8_t miscButtons, uint8_t dpad) {
+    s_linkState.lx = applyDeadZone(clampAxis(lx));
+    s_linkState.ly = applyDeadZone(clampAxis(ly));
+    s_linkState.rx = applyDeadZone(clampAxis(rx));
+    s_linkState.ry = applyDeadZone(clampAxis(ry));
+    s_linkState.l2 = clampTrigger(l2);
+    s_linkState.r2 = clampTrigger(r2);
+    s_linkState.buttons = buttons;
+    s_linkState.miscButtons = miscButtons;
+    s_linkState.dpad = dpad;
+}
+
+void ControllerManager::clearLinkInput() {
+    memset(&s_linkState, 0, sizeof(s_linkState));
+}
+
+void ControllerManager::selectActive(bool linkActive, bool blocked) {
+    ControllerState next;
+    InputSource source = InputSource::None;
+    memset(&next, 0, sizeof(next));
+    if (blocked) {
+        // disconnected: control code reacts as to a gamepad disconnect
+    } else if (linkActive) {
+        next = s_linkState;
+        next.connected = true;
+        strncpy(next.modelName, "JRS link", sizeof(next.modelName) - 1);
+        source = InputSource::Link;
+    } else {
+        for (int i = 0; i < CONTROLLER_MAX_COUNT; i++) {
+            if (s_states[i].connected) {
+                next = s_states[i];
+                source = InputSource::Gamepad;
+                break;
+            }
+        }
+        if (source == InputSource::Gamepad) {
+            jrs::robot::InputBits b = {next.buttons, next.miscButtons, next.dpad};
+            s_swallow.apply(b);
+            next.buttons = b.buttons;
+            next.miscButtons = b.misc;
+            next.dpad = b.dpad;
+        }
+    }
+    portENTER_CRITICAL(&s_activeMux);
+    s_activeState = next;
+    portEXIT_CRITICAL(&s_activeMux);
+    s_activeSource = source;
+}
+
+const ControllerState& ControllerManager::getActiveState() const {
+    return s_activeState;
+}
+
+void ControllerManager::copyActiveState(ControllerState& out) const {
+    portENTER_CRITICAL(&s_activeMux);
+    out = s_activeState;
+    portEXIT_CRITICAL(&s_activeMux);
+}
+
+InputSource ControllerManager::getActiveSource() const {
+    return s_activeSource;
+}
+
+bool ControllerManager::physicalNewPress() const {
+    return s_physNewPress;
+}
+
+bool ControllerManager::physicalActive() const {
+    return s_physActive;
+}
+
+void ControllerManager::swallowHeldButtons() {
+    for (int i = 0; i < CONTROLLER_MAX_COUNT; i++) {
+        if (s_states[i].connected) {
+            s_swallow.swallow({s_states[i].buttons, s_states[i].miscButtons, s_states[i].dpad});
+            return;
+        }
+    }
 }
 
 int16_t ControllerManager::applyDeadZone(int16_t value) const {

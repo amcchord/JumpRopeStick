@@ -1,184 +1,122 @@
-# JumpRopeStick - Architecture & Design Decisions
+# Architecture
 
-## Project Overview
-
-JumpRopeStick is a drivable robot controlled by 8BitDo Pro 3 Bluetooth gamepads.
-It runs on an M5StickC Plus 2 (ESP32-PICO-V3-02) and features:
-
-- Bluetooth gamepad input (up to 4 controllers via Bluepad32)
-- Servo PPM output for wheels (G25, G26)
-- CAN bus motor control for robot arms (RobStride RS-02 motors)
-- IMU-based tricks (e.g., self-balancing)
-- WiFi web dashboard for real-time status monitoring
-- OLED display for on-device status
-
-## Framework Decision: ESP-IDF + Arduino Component
-
-**Why not pure Arduino?**
-Bluepad32 requires replacing the ESP32 Bluetooth stack with BTstack. This is
-incompatible with the standard Arduino-ESP32 Bluetooth implementation. The only
-way to use Bluepad32 with Arduino APIs is via the ESP-IDF framework with Arduino
-added as a component.
-
-**What this means:**
-- Build system uses ESP-IDF (CMake-based) managed by PlatformIO
-- Arduino APIs (WiFi, Serial, etc.) are available as a component
-- Arduino libraries (M5Unified, ESPAsyncWebServer) work normally
-- Source code goes in `main/` directory (not `src/`)
-- ESP-IDF configuration via `sdkconfig.defaults`
-- Components (bluepad32, btstack, arduino) are git submodules in `components/`
-
-**Template used:** https://github.com/ricardoquesada/esp-idf-arduino-bluepad32-template
-
-## Module Architecture
+## System
 
 ```
-main.cpp (entry point)
-  |
-  |-- config.h (compile-time configuration)
-  |-- debug_log.h/.cpp (serial logging with severity levels)
-  |
-  |-- wifi_manager.h/.cpp
-  |     Auto-connect, auto-reconnect, status reporting
-  |
-  |-- web_server.h/.cpp + web_ui.h
-  |     AsyncWebServer on port 80, WebSocket at /ws
-  |     Broadcasts JSON status to all connected clients
-  |
-  |-- controller_manager.h/.cpp
-  |     Bluepad32 wrapper, multi-controller state management
-  |     Dead zone handling, input normalization
-  |
-  |-- display_manager.h/.cpp
-  |     M5Unified display API, double-buffered rendering
-  |     Status screens: WiFi, controller, outputs
-  |
-  |-- (future) servo_output.h/.cpp
-  |     LEDC PWM on G25/G26 for servo control
-  |
-  |-- (future) can_motor.h/.cpp
-  |     TWAI driver for RobStride motor communication
-  |
-  |-- (future) imu_manager.h/.cpp
-        MPU6886 reading, sensor fusion, balance control
+ ┌──────────── host computer ────────────┐
+ │ person / script / LLM agent           │
+ │   python -m jrs …   (tools/jrs)       │
+ └──┬─────────────────────────────┬──────┘
+    │ USB serial 921600           │ WiFi HTTP (:80)
+    │ COBS+CRC frames             │ /api/link, /api/telemetry, /api/ota, dashboard
+ ┌──▼──────────────────────┐      │
+ │ M5Stack Core2 bridge    │      │
+ │ (bridge/)               │      │
+ │ router, NimBLE central, │      │
+ │ status screen, E-STOP   │      │
+ └──┬──────────────────────┘      │
+    │ BLE GATT (JRS service)      │
+ ┌──▼─────────────────────────────▼─────────────────────────────┐
+ │ robot: M5StickC Plus 2 (ESP32-PICO-V3-02, 8 MB flash, 2 MB PSRAM) │
+ │  CPU0: BTstack run loop (Bluepad32 gamepads + JRS GATT server),   │
+ │        drive task (100 Hz wheel PPM)                              │
+ │  CPU1: Arduino loop (control @ 100 Hz, link dispatch, WiFi, UI)   │
+ │  CAN 1 Mbps → 2× RobStride RS-02 arms;  LEDC PPM → 2 wheel ESCs   │
+ └───────────────────────────────────────────────────────────────────┘
 ```
 
-## Module Communication
+One binary message protocol ([protocol.md](protocol.md)) is used on all
+transports. Telemetry has one schema ([telemetry.md](telemetry.md)).
 
-Modules communicate through a shared state model. Each module owns its state
-and exposes getters. The main loop orchestrates updates:
+## Robot firmware (`main/`)
 
-```
-loop() {
-    1. controller_manager.update()  // Read gamepad input
-    2. wifi_manager.loop()          // Maintain WiFi connection
-    3. web_server.broadcastStatus() // Send status to WebSocket clients
-    4. display_manager.update()     // Refresh display
-}
-```
+The framework is ESP-IDF with Arduino as a component. This is required because Bluepad32
+replaces the ESP32 Bluetooth host stack with BTstack. `main.c` starts BTstack on
+CPU0. Bluepad32's Arduino platform then runs `setup()`/`loop()` on CPU1.
 
-There is no event bus or callback system between modules. The main loop polls
-each module sequentially. This keeps the architecture simple and predictable.
+### Main loop (CPU1, `sketch.cpp`)
 
-## Pin Assignment Summary
+The loop is single-threaded and polled. Each module exposes plain functions and
+there is no event bus:
 
-| Pin(s)  | Module            | Purpose                     |
-|---------|-------------------|-----------------------------|
-| G4      | Power             | HOLD pin (keep power on)    |
-| G25     | Servo Output      | Left wheel PPM              |
-| G26     | Servo Output      | Right wheel PPM             |
-| G32     | CAN Motor         | TWAI TX to Mini CAN Unit    |
-| G33     | CAN Motor         | TWAI RX from Mini CAN Unit  |
-| G21     | IMU/RTC           | I2C SDA                     |
-| G22     | IMU/RTC           | I2C SCL                     |
-| G37     | Buttons           | Button A                    |
-| G39     | Buttons           | Button B                    |
-| G35     | Buttons           | Button C (Power)            |
-| G15,13,14,12,5,27 | Display | SPI to ST7789V2       |
+1. `M5.update()` and `g_controllerManager.update()`: buttons and gamepads (Bluepad32).
+2. `linkServicePoll()`: drain host messages from BLE and WiFi into the
+   dispatcher. Then `robotControlPreUpdate()`, which handles lease expiry, e-stop, OTA
+   effects, and selects the **active input** (link lease, else the first physical
+   gamepad, else "disconnected").
+3. `updateIMU()`: 100 Hz pitch, pitch rate, and upside-down detection.
+4. `processTrim()`, `processSelfRight()`, `processNoseDown()`, then stick control or the
+   link `ARM_TARGET` override. These are the original state machines, moved into
+   modules unchanged, with two differences: tuning constants are read from runtime params, and the
+   nose-down PID, arm commands and tipping confirmation run once per 100 Hz IMU tick instead of
+   every loop iteration (`nd.legacy_rate = 1` restores the old behaviour; see DECISIONS D11).
+5. `robotControlPostUpdate()`: mode tracking, events, and one telemetry sample
+   per IMU tick into the PSRAM ring.
+6. CAN poll, WiFi upkeep, display (5 Hz), `linkServicePump()` (TELEM, STATUS,
+   EVENT, LOG, DUMP pacing), and `otaService()`.
 
-## Memory Budget
+### Modules
 
-ESP32-PICO-V3-02 resources:
-- **SRAM**: ~320KB (internal)
-- **PSRAM**: 2MB (external, slower)
-- **Flash**: 8MB
+| Module | Files | Role |
+|--------|-------|------|
+| Controller manager | `controller_manager.*` | Bluepad32 wrapper and the active-input snapshot (physical or link virtual gamepad) |
+| Drive manager | `drive_manager.*` | FreeRTOS task on CPU0, 100 Hz: expo, slow mode, smoothing, PPM out; honours link DRIVE overrides |
+| Motor manager | `motor_manager.*`, `robstride_protocol.h` | TWAI/CAN RobStride driver: scan, enable, PP position, feedback |
+| IMU | `imu.*` | pitch = atan2(−ay, ax), gyro pitch rate, upside-down hysteresis |
+| Arm control | `arm_control.*` | trim, Sys zero, stick jog/spread, presets, R2 targets, Y/B/A modes, ground slap |
+| Self-right / nose-down | `self_right.*`, `nose_down.*` | Select and X state machines (balance PID, gain scheduling, ramp) |
+| Robot control | `robot_control.*`, `robot_platform.*` | mode, e-stop/lease/OTA effects, slack hold, telemetry recorder, events |
+| BLE link | `ble_link.*`, `jrs_link.gatt(.h)` | BTstack GATT server; RX ring (BTstack→CPU1), TX queue (CPU1→BTstack) |
+| Link service / Web API | `link_service.*`, `web_api.*` | link sessions for BLE and WiFi; `/api/*` endpoints |
+| OTA manager | `ota_manager.*` | shared OTA session (WiFi or link); the control loop prepares each OTA start (motion-idle check, motors stopped) before any flash erase; SHA-256 check; rollback confirmation when idle |
+| Web server | `web_server.*`, `web_ui.h`, `web_config.h`, `web_log.h` | dashboard (polls `/status` at 4 Hz), settings, log viewer |
+| Settings | `settings_manager.*` | NVS button presets and motor tuning (web settings page) |
+| WiFi / display / log | `wifi_manager.*`, `display_manager.*`, `debug_log.*`, `loop_stats.*` | |
+| **Portable core** | `core/robot_*` | params registry, telemetry and event rings, control arbiter (lease/e-stop), link dispatcher, OTA session. No Arduino/IDF headers; unit-tested natively. |
 
-Estimated usage for Phase 1:
-- WiFi stack: ~40KB
-- Bluetooth (BTstack): ~60KB
-- WebSocket server: ~20KB
-- Display buffer (sprite): ~65KB (135*240*2 bytes)
-- Application code + data: ~30KB
-- **Total estimated**: ~215KB of ~320KB SRAM
+### Threads and shared state
 
-PSRAM is available for large allocations (buffers, strings) if needed.
-Monitor `ESP.getFreeHeap()` and `ESP.getFreePsram()` during development.
+| Context | Core | Touches |
+|---------|------|---------|
+| BTstack run loop | CPU0 | Bluepad32, ATT server. Only this thread calls BTstack APIs; CPU1 hands work over with `btstack_run_loop_execute_on_main_thread`. |
+| drive task | CPU0 | reads the active-input snapshot and override flags; writes LEDC |
+| loopTask (Arduino) | CPU1 | all control, CAN, the link dispatcher, the telemetry ring writer |
+| httpd task | — | WiFi handlers. `/api/link` messages are handed to the loop task, which runs them through a link session and returns the replies. Read endpoints copy from the lock-protected telemetry and event rings. `POST /api/params` sets param values directly; these are single 32-bit floats read by the loop. This follows the same pattern as the pre-existing `/settingsdata` handler. |
 
-## WiFi Configuration
+### Memory
 
-Credentials are stored in `config.h` as compile-time constants:
-- SSID: "McWifi"
-- Password: "gonewireless"
+Internal heap is tight (about 20 KB free at runtime with WiFi, BTstack and
+the display). The large buffers live in PSRAM: the telemetry ring (6000 × 130 B),
+the event ring, the BLE queues, and the HTTP and OTA buffers. Flash holds two 3 MB app slots
+(`partitions.csv`); the app is about 1.66 MB.
 
-This keeps configuration simple and avoids filesystem complexity.
-For production use, consider NVS (non-volatile storage) or a captive portal.
+## Bridge firmware (`bridge/`)
 
-## WebSocket Protocol
+This is a separate PlatformIO project (Arduino framework, NimBLE-Arduino, M5Unified).
+The link task owns USB serial and the router. The BLE task owns all blocking NimBLE calls.
+`loop()` draws the UI from a 100 ms snapshot. Notifications go through a
+lock-free ring. Portable routing, e-stop and telemetry-peek logic lives in
+`bridge/src/core/` and is unit-tested natively. See `bridge/README.md`.
 
-The web server broadcasts a JSON status message to all connected WebSocket
-clients at 10Hz (every 100ms). The message format:
+## Host tools (`tools/jrs/`)
 
-```json
-{
-  "wifi": {
-    "ssid": "McWifi",
-    "ip": "192.168.1.100",
-    "rssi": -45
-  },
-  "controllers": [
-    {
-      "id": 0,
-      "connected": true,
-      "lx": 0, "ly": 0,
-      "rx": 0, "ry": 0,
-      "lt": 0, "rt": 0,
-      "buttons": 0,
-      "dpad": 0
-    }
-  ],
-  "servos": {
-    "left": 1500,
-    "right": 1500
-  },
-  "system": {
-    "uptime_s": 123,
-    "free_heap": 45000,
-    "free_psram": 1800000
-  }
-}
-```
+These use the Python standard library plus optional pyserial. The layers are: framing/protocol/schema →
+transports (serial bridge, WiFi, in-process simulator) → `jrs.Robot` client
+(params, actions, lease keeper, stream/record, download, OTA) → CLI and
+examples. A simulator implements the robot side of the protocol for offline work.
 
-## Future Phases (Not Yet Implemented)
+## Testing
 
-### Phase 2: Servo Output
-- LEDC PWM on G25/G26
-- Map controller stick to servo pulse width (1000-2000us)
-- Mixing for tank/arcade drive modes
+| Layer | How |
+|-------|-----|
+| Wire contract | `static_assert`s; Python ↔ C++ cross-check (sizes, offsets, encoded frames) |
+| Telemetry schema | generated header must be fresh (`gen_telemetry_schema.py --check`) |
+| Robot core / bridge core | native C++ tests (`tests/native/robot_*`, `bridge_*`) |
+| Host tools | `tests/python` against the simulator, a WiFi HTTP stub, and a pty |
+| **End to end** | `tests/native/harness/link_harness.cpp` links the **real** bridge router and robot link session behind the bridge's serial framing; `tests/python/test_e2e_harness.py` drives it with the real client |
+| Firmware | `tools/run_tests.sh --firmware` builds both images |
 
-### Phase 3: CAN Motor Control
-- TWAI driver initialization
-- RobStride RS-02 enable/disable/control
-- MIT mode for arm control
-- Safety: auto-disable on controller disconnect
-
-### Phase 4: IMU & Balancing
-- MPU6886 sensor reading at 100Hz+
-- Complementary or Kalman filter for angle estimation
-- PID balance controller
-- Controller input as setpoint offset
-
-### Phase 5: Advanced Features
-- OTA firmware updates
-- Controller rumble feedback
-- Multiple drive modes (tank, arcade, mixed)
-- Telemetry recording to SD card
+Not covered without hardware: radio behaviour (BLE/WiFi/BR-EDR coexistence,
+throughput), real motors and IMU, flash/OTA on the device, and the
+Core2 screen and buttons. See the hardware checklist in
+[progress/CURRENT.md](progress/CURRENT.md).

@@ -6,6 +6,7 @@
 sdkconfig.old
 sdkconfig
 sdkconfig.m5stickc-plus2
+sdkconfig.m5stickc-plus2-ota
 build/
 cmake-build-*/
 
@@ -25,3 +26,24 @@ dependencies.lock
 *.swp
 *.swo
 dist/
+
+# Local secrets (WiFi credentials)
+main/secrets.h
+bridge/src/secrets.h
+
+# Workspace convention (see ~/Development/AGENTS.md)
+worktrees/
+scratch/
+tmp/
+output/
+
+# Host tools / tests
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+build/native/
+*.egg-info/
+
+# Bridge (M5Stack Core2) PlatformIO build
+bridge/.pio/

@@ -16,7 +16,12 @@
 #include "web_config.h"
 #include "web_log.h"
 #include "settings_manager.h"
+#include "web_api.h"
+#include "ble_link.h"
+#include "link_service.h"
+#include "robot_control.h"
 
+#include <esp_app_desc.h>
 #include <esp_http_server.h>
 #include <ArduinoJson.h>
 
@@ -113,6 +118,19 @@ static String buildStatusJson() {
     sys["uptime_s"] = (unsigned long)(millis() / 1000);
     sys["free_heap"] = ESP.getFreeHeap();
     sys["free_psram"] = ESP.getFreePsram();
+    sys["fw"] = esp_app_get_description()->version;
+
+    // BLE link / control state
+    JsonObject link = doc["link"].to<JsonObject>();
+    link["name"] = bleLinkName();
+    link["started"] = bleLinkStarted();
+    link["connected"] = bleLinkConnected();
+    link["mtu"] = bleLinkMtu();
+    link["lease"] = g_arbiter.leaseHeld();
+    link["estop"] = g_arbiter.estopped();
+    link["mode"] = robotMode();
+    link["streaming"] = linkStreaming();
+    link["telem_dropped"] = linkTelemDropped();
 
     String output;
     serializeJson(doc, output);
@@ -183,10 +201,10 @@ static esp_err_t config_post_handler(httpd_req_t* req) {
     }
 
     // Update motor roles if provided
-    if (doc.containsKey("leftId")) {
+    if (!doc["leftId"].isNull()) {
         g_motorManager.setLeftMotorId(doc["leftId"].as<uint8_t>());
     }
-    if (doc.containsKey("rightId")) {
+    if (!doc["rightId"].isNull()) {
         g_motorManager.setRightMotorId(doc["rightId"].as<uint8_t>());
     }
 
@@ -377,7 +395,8 @@ void WebServerManager::begin() {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.server_port = WEB_SERVER_PORT;
     config.lru_purge_enable = true;
-    config.max_uri_handlers = 12;
+    config.max_uri_handlers = 12 + WEB_API_URI_COUNT + 4;
+    config.stack_size = 6144;  // /api/ota (flash + SHA-256) and JSON streaming
 
     esp_err_t ret = httpd_start(&s_server, &config);
     if (ret != ESP_OK) {
@@ -456,6 +475,9 @@ void WebServerManager::begin() {
     settingsdata_post_uri.method  = HTTP_POST;
     settingsdata_post_uri.handler = settingsdata_post_handler;
     httpd_register_uri_handler(s_server, &settingsdata_post_uri);
+
+    // Link API (docs/protocol.md 2.3)
+    webApiRegister(s_server);
 
     _started = true;
     LOG_INFO(TAG, "Web server ready at http://%s:%d/",

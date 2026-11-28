@@ -129,6 +129,6 @@ ESP32 shares a single 2.4GHz radio between WiFi and Bluetooth. When both are act
 - WiFi should use station mode (not AP mode) for best coexistence
 
 Recommendations:
-- Keep WebSocket update rate reasonable (10Hz, not 60Hz)
+- Keep dashboard polling and link telemetry rates reasonable (the radio is shared by WiFi, BR/EDR gamepads and the BLE link)
 - Use short WiFi packets (JSON status messages are fine)
 - Monitor heap memory when both are active

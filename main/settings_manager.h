@@ -46,14 +46,20 @@ public:
     void setAConfig(uint8_t mode, float left, float right);
 
     // ---- Motor Tuning ----
+    // persist = false applies the value without writing NVS (used by the link
+    // param registry, which only persists on PARAM_STORE SAVE -> save()).
     float getMotorSpeedLimit() const;
-    void setMotorSpeedLimit(float limit);
+    void setMotorSpeedLimit(float limit, bool persist = true);
 
     float getMotorAcceleration() const;
-    void setMotorAcceleration(float accel);
+    void setMotorAcceleration(float accel, bool persist = true);
 
     float getMotorCurrentLimit() const;
-    void setMotorCurrentLimit(float limit);
+    void setMotorCurrentLimit(float limit, bool persist = true);
+
+    // Write all current settings to NVS / re-read them from NVS.
+    void save();
+    void reload();
 
     // Returns true (once) if any motor param was changed since last check.
     // Calling this clears the flag.
