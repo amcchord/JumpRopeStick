@@ -90,3 +90,32 @@ password if that matters.
 (`ParamType.get_metavar() missing … 'ctx'`), failing every build at the image
 step. **Decision.** `~/.platformio/penv/bin/pip install "click==8.1.8"`.
 **Revisit** when the pioarduino platform ships a newer esptool.
+
+## D10 — Pre-flash safety review outcomes (2026-11-28)
+
+An independent review of the robot firmware before the first flash produced these fixes:
+* Arms auto-zero only on power-on reset. Software, panic and watchdog resets keep the motors' existing zero.
+* REBOOT and OTA require "motion idle". The WiFi OTA begin is handed to the control loop before any flash erase.
+* The link ignores BLE gamepad (central-role) connections.
+* E-stop effects are counted, not edge-detected, and force the drive to neutral without smoothing.
+* The slack hold releases only on new input.
+* A human takeover swallows the revoking press.
+* ARM_TARGET is range-checked.
+* The nose-down controller math runs per 100 Hz IMU tick.
+
+**Accepted, by design:**
+* Params can change live during balance; this is what closed-loop tuning needs.
+* WiFi `/api/params` works alongside a BLE lease.
+* The BLE link is **unauthenticated**: any BLE central in range can connect while the bridge is away. This is acceptable for a supervised development robot. Revisit (pairing or a shared-secret ARM command) before unsupervised use.
+
+## D11 — Nose-down control runs at the IMU rate (2026-11-28)
+
+**Context.** The balance PID, `commandArms` and the tipping confirm counter ran
+on every main-loop iteration (about 1–2.8 kHz, varying with load), while the code assumed
+100 Hz (`dt = 0.01`; "confirm count 10 ≈ 100 ms"). With link streaming the loop
+rate, and so the effective integral gain, would change depending on whether you were measuring.
+**Decision.** Gate them on the 100 Hz IMU tick, which is the documented intent. `nd.legacy_rate = 1`
+restores the per-iteration behaviour for A/B comparison.
+**Consequences.** The integral now accumulates at its nominal rate. Its authority is tiny
+anyway (`nd.ki × nd.i_limit` = 0.03 rad). Tipping confirmation now takes the intended
+100 ms instead of about 5–10 ms. CAN traffic during balance drops by about 10×.
