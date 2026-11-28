@@ -29,5 +29,31 @@ uint8_t computeMode(bool otaActive, bool estopped, uint8_t noseDownPhase, uint8_
 // at most `max` (0 = all). Returns the count and sets *first (0 if none).
 uint32_t planTelemetryBlob(uint32_t oldest, uint32_t newest, uint32_t since, uint32_t max, uint32_t* first);
 
+// Tracks which BLE connection is the link client. BTstack's att_server
+// reports ATT_EVENT_CONNECTED for EVERY LE connection, including Bluepad32's
+// own central-role connections to BLE gamepads; only a connection on which
+// the robot is the peripheral can be the link. Written by the BTstack thread,
+// read from any thread (16-bit handle, 8-bit generation).
+class LinkConnFilter {
+public:
+    static constexpr uint16_t NONE = 0xFFFF;  // == HCI_CON_HANDLE_INVALID
+
+    // Returns true if the connection was adopted as the link.
+    bool onConnected(uint16_t handle, bool robotIsPeripheral);
+    // Returns true if the link connection went away.
+    bool onDisconnected(uint16_t handle);
+
+    bool isLink(uint16_t handle) const { return handle != NONE && handle == _handle; }
+    bool connected() const { return _handle != NONE; }
+    uint16_t handle() const { return _handle; }
+    // Incremented for every adopted connection (tags RX messages so stale
+    // ones from a previous client can be dropped).
+    uint8_t generation() const { return _gen; }
+
+private:
+    volatile uint16_t _handle = NONE;
+    volatile uint8_t _gen = 0;
+};
+
 }  // namespace robot
 }  // namespace jrs

@@ -258,7 +258,10 @@ void LinkSession::handle(const uint8_t* msg, size_t len) {
                 ack(h.type, seq, ST_BAD_LENGTH);
                 return;
             }
-            if (!isfinite(p.left) || !isfinite(p.right)) {
+            // The only fire-and-forget command that ACKs a bad value: targets
+            // must be finite and within +-link.arm_limit_rad.
+            const float lim = _robot.params().get(P_LINK_ARM_LIMIT);
+            if (!isfinite(p.left) || !isfinite(p.right) || fabsf(p.left) > lim || fabsf(p.right) > lim) {
                 ack(h.type, seq, ST_BAD_ARG);
                 return;
             }
@@ -388,8 +391,20 @@ void LinkSession::handle(const uint8_t* msg, size_t len) {
                 ack(h.type, seq, ST_BAD_ARG);
                 return;
             }
-            ack(h.type, seq, ST_OK);
-            _robot.requestReboot(500);
+            // Never reboot under the robot: arms could be loaded, and a reboot
+            // must not silently clear a latched e-stop.
+            uint8_t st = ST_OK;
+            if (_robot.otaActive()) {
+                st = ST_BUSY;
+            } else if (_robot.arbiter().estopped()) {
+                st = ST_ESTOPPED;
+            } else if (!_robot.motionIdle()) {
+                st = ST_NOT_ALLOWED;
+            }
+            ack(h.type, seq, st);
+            if (st == ST_OK) {
+                _robot.requestReboot(500);
+            }
             return;
         }
 
@@ -418,7 +433,17 @@ void LinkSession::handle(const uint8_t* msg, size_t len) {
                 ack(h.type, seq, ST_BAD_LENGTH);
                 return;
             }
-            ack(h.type, seq, _robot.otaBegin(p.size, p.sha256), 0);
+            // Allowed while e-stopped (motors are stopped then); not while
+            // anything moves, and not while a post-OTA reboot is pending.
+            uint8_t st;
+            if (_robot.rebootPending()) {
+                st = ST_BUSY;
+            } else if (!_robot.motionIdle()) {
+                st = ST_NOT_ALLOWED;
+            } else {
+                st = _robot.otaBegin(p.size, p.sha256);
+            }
+            ack(h.type, seq, st, 0);
             return;
         }
 

@@ -12,7 +12,9 @@
 //     (input switches back to the gamepad, no disconnect pulse). While a human
 //     has been active within `link.holdoff_ms`, motion() is refused.
 //   * E-stop latches until clearEstop(); while latched every motion() is
-//     refused with ST_ESTOPPED and the lease is dropped.
+//     refused with ST_ESTOPPED and the lease is dropped. Every latch is
+//     counted (consumeEstopLatched) so the control loop applies the stop
+//     even if the latch was cleared before it looked.
 // The arbiter is used from a single thread (the robot's control loop, which
 // also runs the link dispatcher).
 // =============================================================================
@@ -70,6 +72,10 @@ public:
 
     // True once after a lease ended by timeout / release / disconnect.
     bool consumeInputLost();
+    // True once after every e-stop latch (also when ESTOP and CLEAR_ESTOP
+    // arrive in the same poll, so the stop effects are never missed).
+    bool consumeEstopLatched();
+    uint32_t estopCount() const { return _estopCount; }
     // Reason of the most recent lease end since the last call (LEASE_END_NONE if none).
     uint8_t consumeLeaseEnd();
 
@@ -83,6 +89,8 @@ private:
     uint32_t _epoch = 0;
     bool _estop = false;
     bool _inputLost = false;
+    bool _estopLatched = false;
+    uint32_t _estopCount = 0;
     uint8_t _lastEnd = LEASE_END_NONE;
     bool _humanSeen = false;
     uint32_t _lastHuman = 0;

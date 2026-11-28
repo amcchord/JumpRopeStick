@@ -70,6 +70,10 @@ enum ParamId : uint16_t {
     P_MOTOR_CURRENT = 36,
     // Link human-override holdoff
     P_LINK_HOLDOFF_MS = 37,
+    // Link ARM_TARGET range check (|target| must not exceed this)
+    P_LINK_ARM_LIMIT = 38,
+    // Nose-down controller rate: 0 = per 100 Hz IMU tick, 1 = every loop (pre-2026-11 behaviour)
+    P_ND_LEGACY_RATE = 39,
     // ---- append new ids here ----
     P_END
 };

@@ -144,6 +144,8 @@ public:
     void fillInfo(InfoPayload& info) override { linkFillInfo(info); }
     void fillStatus(StatusPayload& st) override { linkFillStatus(st); }
     bool otaActive() override { return g_otaActive; }
+    bool motionIdle() override { return robotMotionIdle(); }
+    bool rebootPending() override { return otaRebootPending(); }
 
     void setVirtualGamepad(const GamepadPayload& g) override { robotSetVirtualGamepad(g); }
     void setArmTarget(float left, float right) override { robotSetArmTarget(left, right); }
@@ -160,14 +162,15 @@ public:
 
     void requestReboot(uint32_t delayMs) override { otaScheduleReboot(delayMs); }
 
+    // Link sessions run on the control loop: these never block on the OTA lock.
     uint8_t otaBegin(uint32_t size, const uint8_t sha256[32]) override {
-        return ::otaBegin(size, sha256, OTA_SRC_LINK, _transport);
+        return otaLinkBegin(_transport, size, sha256);
     }
     uint8_t otaData(uint32_t offset, const uint8_t* data, size_t len, uint32_t* received) override {
-        return ::otaData(_transport, offset, data, len, received);
+        return otaLinkData(_transport, offset, data, len, received);
     }
-    uint8_t otaEnd() override { return ::otaEnd(_transport); }
-    void otaAbort() override { ::otaAbort(_transport, ST_FAILED); }
+    uint8_t otaEnd() override { return otaLinkEnd(_transport); }
+    void otaAbort() override { otaLinkAbort(_transport, ST_FAILED); }
 
     void setLogForwarding(bool enable) override {
         if (_transport == SRC_BLE) {
@@ -281,7 +284,7 @@ static void onBleDisconnect() {
     g_arbiter.sourceLost(SRC_BLE, now);  // lease loss = gamepad disconnect
     otaAbortTransport(SRC_BLE);
     s_bleSession.reset();
-    bleLinkFlushRx();
+    // (stale RX messages are dropped by bleLinkReceive's generation check)
 }
 
 static void onBleConnect() {

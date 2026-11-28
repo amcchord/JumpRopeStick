@@ -495,10 +495,12 @@ static esp_err_t apiOtaHandler(httpd_req_t* req) {
         return sendJsonError(req, "400 Bad Request", ST_BAD_ARG, "missing or invalid X-OTA-SHA256 header");
     }
     uint32_t size = (uint32_t)req->content_len;
-    uint8_t st = otaBegin(size, sha, OTA_SRC_WIFI, SRC_WIFI);
+    // Hands the start to the control loop (motion-idle check, arm motors off,
+    // wheels neutral, OTA mode) before any flash erase or write.
+    uint8_t st = otaHttpBegin(size, sha);
     if (st != ST_OK) {
-        const char* why = st == ST_NOT_ALLOWED ? "robot not idle"
-                          : st == ST_BUSY      ? "another OTA session is active"
+        const char* why = st == ST_NOT_ALLOWED ? "robot not motion idle (state machine running, wheels or arms moving)"
+                          : st == ST_BUSY      ? "OTA session active, reboot pending, or control loop busy"
                           : st == ST_BAD_ARG   ? "bad image size"
                                                : "flash error";
         return sendJsonError(req, otaStatusHttp(st), st, why);
@@ -513,21 +515,21 @@ static esp_err_t apiOtaHandler(httpd_req_t* req) {
             continue;
         }
         if (r <= 0) {
-            otaAbort(SRC_WIFI, ST_FAILED);
+            otaHttpAbort(ST_FAILED);
             LOG_ERROR(TAG, "OTA upload interrupted at %lu/%lu bytes", (unsigned long)offset, (unsigned long)size);
             return ESP_FAIL;  // socket is gone
         }
         timeouts = 0;
         uint32_t received = 0;
-        st = otaData(SRC_WIFI, offset, s_otaBuf, (size_t)r, &received);
+        st = otaHttpData(offset, s_otaBuf, (size_t)r, &received);
         if (st != ST_OK) {
-            otaAbort(SRC_WIFI, st);
+            otaHttpAbort(st);
             return sendJsonError(req, otaStatusHttp(st), st, "write failed (session aborted)");
         }
         offset += (uint32_t)r;
     }
 
-    st = otaEnd(SRC_WIFI);
+    st = otaHttpEnd();
     if (st != ST_OK) {
         return sendJsonError(req, "400 Bad Request", st, "image verification failed (size/SHA-256/image check)");
     }

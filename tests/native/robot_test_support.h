@@ -130,6 +130,8 @@ public:
     void finish(uint8_t out[32]) override {
         for (int i = 0; i < 32; i++) out[i] = _h[i] ^ (uint8_t)_n;
     }
+    void abort() override { aborts++; }
+    int aborts = 0;
 
 private:
     std::vector<uint8_t> _h = std::vector<uint8_t>(32, 0);
@@ -217,6 +219,8 @@ public:
         st.lease = arb.leaseHeld() ? 1 : 0;
     }
     bool otaActive() override { return ota.active(); }
+    bool motionIdle() override { return idle; }
+    bool rebootPending() override { return rebootRequested; }
 
     void setVirtualGamepad(const GamepadPayload& g) override {
         gamepadCalls++;

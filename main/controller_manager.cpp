@@ -4,6 +4,7 @@
 
 #include "controller_manager.h"
 #include "debug_log.h"
+#include "robot_input.h"
 #include <Bluepad32.h>
 
 static const char* TAG = "Controller";
@@ -33,6 +34,7 @@ struct PhysicalPrev {
 static PhysicalPrev s_physPrev[CONTROLLER_MAX_COUNT];
 static bool s_physNewPress = false;
 static bool s_physActive = false;
+static jrs::robot::PressSwallow s_swallow;
 
 // ---------------------------------------------------------------------------
 // Static Bluepad32 callbacks
@@ -256,6 +258,13 @@ void ControllerManager::selectActive(bool linkActive, bool blocked) {
                 break;
             }
         }
+        if (source == InputSource::Gamepad) {
+            jrs::robot::InputBits b = {next.buttons, next.miscButtons, next.dpad};
+            s_swallow.apply(b);
+            next.buttons = b.buttons;
+            next.miscButtons = b.misc;
+            next.dpad = b.dpad;
+        }
     }
     portENTER_CRITICAL(&s_activeMux);
     s_activeState = next;
@@ -283,6 +292,15 @@ bool ControllerManager::physicalNewPress() const {
 
 bool ControllerManager::physicalActive() const {
     return s_physActive;
+}
+
+void ControllerManager::swallowHeldButtons() {
+    for (int i = 0; i < CONTROLLER_MAX_COUNT; i++) {
+        if (s_states[i].connected) {
+            s_swallow.swallow({s_states[i].buttons, s_states[i].miscButtons, s_states[i].dpad});
+            return;
+        }
+    }
 }
 
 int16_t ControllerManager::applyDeadZone(int16_t value) const {

@@ -58,7 +58,12 @@ static int s_pitchConfirmCount = 0;
 // ---------------------------------------------------------------------------
 // Nose-down PID balance state machine (X button)
 // ---------------------------------------------------------------------------
-void processNoseDown() {
+void processNoseDown(bool imuTicked) {
+    // Controller math (PID, arm commands, tipping confirmation) runs once per
+    // 100 Hz IMU sample, as dt = IMU_UPDATE_MS and nd.confirm_count assume.
+    // nd.legacy_rate = 1 restores the old every-loop-iteration behaviour.
+    const bool controlTick = imuTicked || paramI(P_ND_LEGACY_RATE) != 0;
+
     const ControllerState& state = g_controllerManager.getActiveState();
     if (!state.connected) {
         // If controller lost during nose-down, abort
@@ -148,7 +153,10 @@ void processNoseDown() {
             }
 
             // Require sustained nose-down pitch above threshold (not just a single spike)
-            if (pitchDeg > paramF(P_ND_ENGAGE_DEG)) {
+            // (counted per IMU sample: confirm_count 10 = 100 ms)
+            if (!controlTick) {
+                // no new IMU sample this iteration: nothing to confirm
+            } else if (pitchDeg > paramF(P_ND_ENGAGE_DEG)) {
                 s_pitchConfirmCount++;
                 if (s_pitchConfirmCount >= (int)paramI(P_ND_CONFIRM_COUNT)) {
                     // Confirmed! Start PID balance (arms only, no drive)
@@ -209,6 +217,11 @@ void processNoseDown() {
                 s_pidIntegral = 0.0f;
                 s_pidPrevError = 0.0f;
                 LOG_INFO("NoseDown", "Exiting -- sweeping arms to Front (ramp was %.0f%%)", s_rampProgress * 100.0f);
+                break;
+            }
+
+            // Ramp + PID + arm command once per IMU sample
+            if (!controlTick) {
                 break;
             }
 

@@ -39,6 +39,7 @@ public:
     virtual void start() = 0;
     virtual void update(const uint8_t* data, size_t len) = 0;
     virtual void finish(uint8_t out[32]) = 0;
+    virtual void abort() = 0;  // release resources of an unfinished hash (idempotent)
 };
 
 enum OtaSource : uint8_t {

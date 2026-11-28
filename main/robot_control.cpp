@@ -15,6 +15,7 @@
 #include "nose_down.h"
 #include "loop_stats.h"
 #include "robot_platform.h"
+#include "robot_input.h"
 #include "robot_util.h"
 
 #include <esp_system.h>
@@ -49,7 +50,8 @@ static PortMuxLock s_eventLock;
 static volatile uint8_t s_mode = telemetry::MODE_IDLE;
 static uint32_t s_requests = 0;
 static bool s_inputLostPulse = false;
-static bool s_slackHold = false;
+static SlackHold s_hold;  // arms stay slack until new arm input (robot_input.h)
+static volatile bool s_motionIdle = false;
 static bool s_wasEstop = false;
 static bool s_wasOta = false;
 static uint32_t s_leaseEpoch = 0;
@@ -114,21 +116,22 @@ static void syncLeaseEpoch() {
     }
 }
 
-// Arm-related input on the active controller. Right stick and R1 (0x0020,
-// full-speed modifier) only drive the wheels and do not count.
-static bool hasArmIntent(const ControllerState& s) {
-    return (s.buttons & ~0x0020) || s.miscButtons || s.dpad || s.lx || s.ly || s.r2 > R2_TRIGGER_DEADZONE;
-}
-
 static void releaseSlackHold(const char* why) {
-    if (s_slackHold) {
-        s_slackHold = false;
+    if (s_hold.held()) {
+        s_hold.release();
         LOG_INFO(TAG, "Arms enabled again (%s)", why);
     }
 }
 
+static void engageSlackHold(const char* why) {
+    if (!s_hold.held()) {
+        LOG_INFO(TAG, "Arms held slack until new arm input (%s)", why);
+    }
+    s_hold.engage();
+}
+
 bool armsCommandAllowed() {
-    return !s_slackHold && !g_arbiter.estopped() && !g_otaActive;
+    return !s_hold.held() && !g_arbiter.estopped() && !g_otaActive;
 }
 
 bool robotArmOverrideActive() {
@@ -156,42 +159,54 @@ void robotControlPreUpdate() {
     g_arbiter.humanInput(now, g_controllerManager.physicalNewPress(), g_controllerManager.physicalActive());
     syncLeaseEpoch();
     uint8_t leaseEnd = g_arbiter.consumeLeaseEnd();
-    if (leaseEnd != LEASE_END_NONE) {
-        clearLinkOverrides();
-        if (leaseEnd == LEASE_END_HUMAN) {
-            LOG_INFO(TAG, "Link lease revoked: gamepad button pressed");
-        } else {
-            LOG_INFO(TAG, "Link lease ended (reason %u)", leaseEnd);
+    if (leaseEnd == LEASE_END_HUMAN) {
+        // Human takeover: the revoking press must not act as well, a running
+        // state machine keeps running (now under the gamepad), and arms that
+        // followed an ARM_TARGET override do not jump to the stale stick pose.
+        g_controllerManager.swallowHeldButtons();
+        if (s_armOverride.active) {
+            engageSlackHold("takeover ended ARM_TARGET");
         }
+        clearLinkOverrides();
+        LOG_INFO(TAG, "Link lease revoked: gamepad button pressed");
+    } else if (leaseEnd != LEASE_END_NONE) {
+        clearLinkOverrides();
+        LOG_INFO(TAG, "Link lease ended (reason %u)", leaseEnd);
     }
     if (g_arbiter.consumeInputLost()) {
         // Same as a gamepad disconnect: state machines abort, arms go slack
         // and stay slack until the next arm input.
         s_inputLostPulse = true;
-        s_slackHold = true;
+        engageSlackHold("lease lost");
     }
 
-    // E-stop latch
+    // E-stop: every latch is applied (even one cleared before this loop ran).
     bool estop = g_arbiter.estopped();
-    if (estop && !s_wasEstop) {
+    if (g_arbiter.consumeEstopLatched()) {
         clearLinkOverrides();
         armStopMotors("E-stop");
+        g_driveManager.forceNeutralFor(100);  // also if already cleared again
+        s_inputLostPulse = true;              // state machines abort
+        engageSlackHold("e-stop");            // motors re-init on new arm input after clear
         LOG_WARN(TAG, "E-STOP latched");
-    } else if (!estop && s_wasEstop) {
-        s_slackHold = true;  // motors re-init on the next arm command
+    }
+    if (!estop && s_wasEstop) {
         LOG_INFO(TAG, "E-stop cleared");
     }
     s_wasEstop = estop;
 
-    // OTA session
+    // OTA session (robotPrepareForOta() already stopped everything)
     bool ota = g_otaActive;
     if (ota && !s_wasOta) {
         clearLinkOverrides();
         armStopMotors("OTA");
     } else if (!ota && s_wasOta) {
-        s_slackHold = true;
+        engageSlackHold("OTA ended");
     }
     s_wasOta = ota;
+
+    // Wheels exactly neutral (no smoothing) while e-stopped or updating
+    g_driveManager.setForceNeutral(estop || ota);
 
     // Physical gamepad connect / disconnect events
     for (int i = 0; i < CONTROLLER_MAX_COUNT; i++) {
@@ -218,9 +233,12 @@ void robotControlPreUpdate() {
     g_controllerManager.selectActive(g_arbiter.leaseHeld(), blocked);
     s_inputLostPulse = false;
 
+    // Slack hold: released only by a neutral -> active transition of arm input
     const ControllerState& active = g_controllerManager.getActiveState();
-    if (s_slackHold && active.connected && hasArmIntent(active)) {
-        releaseSlackHold("arm input");
+    InputBits bits = {active.buttons, active.miscButtons, active.dpad};
+    bool intent = armIntent(bits, active.lx, active.ly, active.r2, R2_TRIGGER_DEADZONE);
+    if (s_hold.update(active.connected, (uint8_t)g_controllerManager.getActiveSource(), intent)) {
+        LOG_INFO(TAG, "Arms enabled again (arm input)");
     }
 }
 
@@ -365,6 +383,19 @@ void robotControlPostUpdate(bool imuTicked) {
         s_mode = mode;
     }
 
+    // Motion idle: no state machine, wheels within +-0.02, arms not moving.
+    // Required for OTA_BEGIN, REBOOT, WiFi on/off and confirming new firmware.
+    bool idle = selfRightState() == SR_IDLE && noseDownState() == ND_IDLE && !armGroundSlapRunning() &&
+                fabsf(g_driveManager.getLeftDrive()) <= 0.02f && fabsf(g_driveManager.getRightDrive()) <= 0.02f;
+    if (idle) {
+        const RobstrideMotorStatus* ls = statusForId(resolveLeftMotorId());
+        const RobstrideMotorStatus* rs = statusForId(resolveRightMotorId());
+        if ((ls && !ls->stale && fabsf(ls->velocity) >= 0.3f) || (rs && !rs->stale && fabsf(rs->velocity) >= 0.3f)) {
+            idle = false;
+        }
+    }
+    s_motionIdle = idle;
+
     if (imuTicked) {
         recordSample();
     }
@@ -383,6 +414,19 @@ uint8_t robotMode() {
 
 bool robotIsIdle() {
     return s_mode == telemetry::MODE_IDLE;
+}
+
+bool robotMotionIdle() {
+    return s_motionIdle;
+}
+
+void robotPrepareForOta() {
+    // Arms that are merely holding a pose are slackened; wheels go neutral
+    // now (not on the next drive tick) and all input is blocked by OTA mode.
+    clearLinkOverrides();
+    armStopMotors("OTA");
+    g_driveManager.setForceNeutral(true);
+    s_wasOta = true;
 }
 
 bool robotMotorsActive() {
@@ -498,11 +542,13 @@ uint8_t robotAction(uint8_t action, float arg0, float arg1) {
 
         case ACT_MOTORS_OFF:
             // Like a gamepad disconnect (state machines abort, arm state
-            // resets), and the arms stay slack until the next arm input.
+            // resets), and the arms stay slack until new arm input. The link's
+            // virtual gamepad is cleared so a held stick cannot re-enable them.
             s_armOverride.active = false;
+            g_controllerManager.clearLinkInput();
             armStopMotors("MOTORS_OFF");
             s_inputLostPulse = true;
-            s_slackHold = true;
+            engageSlackHold("MOTORS_OFF");
             return ST_OK;
 
         default:

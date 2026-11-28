@@ -88,6 +88,7 @@ TEST(ota_sha_mismatch_fails_and_returns_to_idle) {
     CHECK(!f.s.succeeded());
     CHECK_EQ(f.flash.finishes, 0);  // never switched boot partition
     CHECK_EQ(f.flash.aborts, 1);
+    CHECK_EQ(f.hasher.aborts, 1);  // hash context released
     CHECK_EQ(f.s.lastStatus(), ST_FAILED);
     // a new session can start
     auto good = rt::fakeDigest(img);
@@ -114,6 +115,7 @@ TEST(ota_timeout_aborts) {
     CHECK(!f.s.tick(5000 + OtaSession::TIMEOUT_MS));
     CHECK(f.s.tick(5001 + OtaSession::TIMEOUT_MS));
     CHECK(!f.s.active());
+    CHECK_EQ(f.hasher.aborts, 1);
     CHECK_EQ(f.s.lastStatus(), ST_TIMEOUT);
     CHECK_EQ(f.s.data(10, img.data() + 10, 10, 20000), ST_NOT_ALLOWED);
     CHECK_EQ(f.s.end(20001), ST_NOT_ALLOWED);
@@ -133,6 +135,7 @@ TEST(ota_begin_preconditions) {
     f.s.abort(ST_FAILED, 1);
     CHECK(!f.s.active());
     CHECK_EQ(f.flash.aborts, 1);
+    CHECK_EQ(f.hasher.aborts, 1);
     f.s.abort(ST_FAILED, 2);  // idle: no-op
     CHECK_EQ(f.flash.aborts, 1);
 }
@@ -146,6 +149,7 @@ TEST(ota_flash_write_failure_aborts) {
     CHECK_EQ(f.s.data(0, img.data(), 10, 1), ST_FAILED);
     CHECK(!f.s.active());
     CHECK_EQ(f.flash.aborts, 1);
+    CHECK_EQ(f.hasher.aborts, 1);
 }
 
 TEST(ota_finalise_failure) {

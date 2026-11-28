@@ -34,9 +34,9 @@ uint16_t bleLinkMtu();           // negotiated ATT MTU (23 until exchanged)
 uint32_t bleLinkConnectCount();
 uint32_t bleLinkDisconnectCount();
 
-// CPU1: pop one received message (0 = none).
+// CPU1: pop one received message of the current client (0 = none).
+// Messages written by a client that has since disconnected are dropped.
 size_t bleLinkReceive(uint8_t* buf, size_t cap);
-void bleLinkFlushRx();
 
 // CPU1: queue one message for notification. False when not ready or full.
 bool bleLinkSend(const uint8_t* msg, size_t len);
