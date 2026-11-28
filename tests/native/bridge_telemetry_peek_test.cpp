@@ -154,3 +154,35 @@ TEST(mode_names_match_schema_json) {
     }
     CHECK(std::string(modeName(200)) == "unknown");
 }
+
+TEST(schema_hash_mismatch_stops_sample_decoding) {
+    TelemetryPeek p;
+    auto fill = [](uint8_t, telemetry::Sample& s) { s.pitch_rad = 0.5f; };
+    Bytes t = bt::telemMessage(1, fill);
+    CHECK(p.onRobotMessage(t.data(), t.size(), 1));
+    CHECK(p.telemFresh(1));
+
+    InfoPayload info{};
+    info.schema_hash = telemetry::SCHEMA_HASH ^ 1u;
+    Bytes m = bt::message(MSG_INFO, HF_REPLY, 0xFF01, &info, sizeof(info));
+    CHECK(p.onRobotMessage(m.data(), m.size(), 2));
+    CHECK(p.view().schemaMismatch);
+    CHECK(!p.telemFresh(2));
+    CHECK(!p.onRobotMessage(t.data(), t.size(), 3));
+    CHECK(!p.view().telemValid);
+
+    // STATUS is schema-independent and still used.
+    Bytes st = bt::statusMessage(telemetry::MODE_IDLE);
+    CHECK(p.onRobotMessage(st.data(), st.size(), 4));
+    uint8_t mode = 99;
+    CHECK(p.mode(4, mode));
+    CHECK_EQ(mode, telemetry::MODE_IDLE);
+
+    // Matching hash (e.g. after a robot update) re-enables decoding.
+    info.schema_hash = telemetry::SCHEMA_HASH;
+    m = bt::message(MSG_INFO, HF_REPLY, 0xFF02, &info, sizeof(info));
+    CHECK(p.onRobotMessage(m.data(), m.size(), 5));
+    CHECK(!p.view().schemaMismatch);
+    CHECK(p.onRobotMessage(t.data(), t.size(), 6));
+    CHECK(p.telemFresh(6));
+}

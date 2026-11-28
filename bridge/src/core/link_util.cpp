@@ -82,12 +82,9 @@ bool matchesTarget(const char* filter, bool advertisesService, const char* name,
 }
 
 uint32_t Backoff::next() {
-    uint32_t d = _next;
+    const uint32_t d = _nextMs;
     _failures++;
-    _next = (_next > _max / 2) ? _max : _next * 2;
-    if (_next > _max) {
-        _next = _max;
-    }
+    _nextMs = (_nextMs > _maxMs / 2) ? _maxMs : _nextMs * 2;
     return d;
 }
 

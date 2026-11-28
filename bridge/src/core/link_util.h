@@ -32,19 +32,19 @@ bool matchesTarget(const char* filter, bool advertisesService, const char* name,
 // -----------------------------------------------------------------------------
 class Backoff {
 public:
-    Backoff(uint32_t initialMs, uint32_t maxMs) : _initial(initialMs), _max(maxMs), _next(initialMs) {}
+    Backoff(uint32_t initialMs, uint32_t maxMs) : _initialMs(initialMs), _maxMs(maxMs), _nextMs(initialMs) {}
     // Delay before the next attempt; grows for the following call.
     uint32_t next();
     void reset() {
-        _next = _initial;
+        _nextMs = _initialMs;
         _failures = 0;
     }
     uint32_t failures() const { return _failures; }
 
 private:
-    uint32_t _initial;
-    uint32_t _max;
-    uint32_t _next;
+    uint32_t _initialMs;
+    uint32_t _maxMs;
+    uint32_t _nextMs;
     uint32_t _failures = 0;
 };
 

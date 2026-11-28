@@ -53,6 +53,10 @@ bool TelemetryPeek::onRobotMessage(const uint8_t* msg, size_t len, uint32_t nowM
             _v.infoValid = true;
             _v.protocolVersion = info.protocol_version;
             _v.schemaHash = info.schema_hash;
+            _v.schemaMismatch = info.schema_hash != telemetry::SCHEMA_HASH;
+            if (_v.schemaMismatch) {
+                _v.telemValid = false;  // what we decoded so far may be wrong too
+            }
             copyName(_v.fwVersion, sizeof(_v.fwVersion), info.fw_version, sizeof(info.fw_version));
             copyName(_v.name, sizeof(_v.name), info.name, sizeof(info.name));
             return true;
@@ -64,7 +68,7 @@ bool TelemetryPeek::onRobotMessage(const uint8_t* msg, size_t len, uint32_t nowM
 
 void TelemetryPeek::onTelem(const uint8_t* msg, size_t len, uint32_t nowMs) {
     TelemHeader th;
-    if (!readPayload(msg, len, th)) {
+    if (_v.schemaMismatch || !readPayload(msg, len, th)) {
         _v.telemRejected++;
         return;
     }

@@ -4,7 +4,9 @@
 // The bridge forwards every robot message unchanged; this only *looks* at
 // live TELEM (last sample of each message), STATUS and INFO so the Core2
 // screen can show mode / pitch / bus voltage / e-stop / lease without the
-// host. DUMP_DATA (replayed history) is ignored.
+// host. DUMP_DATA (replayed history) is ignored. Once an INFO reports a
+// schema_hash different from telemetry::SCHEMA_HASH, samples are no longer
+// decoded (their layout is unknown); STATUS still is.
 // =============================================================================
 #pragma once
 
@@ -40,6 +42,7 @@ struct RobotView {
 
     // ---- INFO (whenever someone asks) ----
     bool infoValid = false;
+    bool schemaMismatch = false;  // INFO.schema_hash != telemetry::SCHEMA_HASH
     uint8_t protocolVersion = 0;
     uint32_t schemaHash = 0;
     char fwVersion[sizeof(InfoPayload::fw_version) + 1] = {};
