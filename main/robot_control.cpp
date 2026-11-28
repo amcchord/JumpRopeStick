@@ -114,8 +114,10 @@ static void syncLeaseEpoch() {
     }
 }
 
+// Arm-related input on the active controller. Right stick and R1 (0x0020,
+// full-speed modifier) only drive the wheels and do not count.
 static bool hasArmIntent(const ControllerState& s) {
-    return s.buttons || s.miscButtons || s.dpad || s.lx || s.ly || s.r2 > R2_TRIGGER_DEADZONE;
+    return (s.buttons & ~0x0020) || s.miscButtons || s.dpad || s.lx || s.ly || s.r2 > R2_TRIGGER_DEADZONE;
 }
 
 static void releaseSlackHold(const char* why) {
