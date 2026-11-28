@@ -21,6 +21,8 @@ static unsigned long s_totalCtrlUs = 0;
 static unsigned long s_totalWifiUs = 0;
 static unsigned long s_totalDisplayUs = 0;
 static unsigned long s_totalMotorUs = 0;
+static unsigned long s_maxSinceSampleUs = 0;
+static uint16_t s_lastHz = 0;
 
 void loopStatsAdd(LoopSection section, unsigned long us) {
     switch (section) {
@@ -40,6 +42,9 @@ void loopStatsEnd(unsigned long loopStart) {
     if (loopUs > s_maxLoopUs) {
         s_maxLoopUs = loopUs;
     }
+    if (loopUs > s_maxSinceSampleUs) {
+        s_maxSinceSampleUs = loopUs;
+    }
     s_loopCount++;
 
     // Log timing every 2 seconds
@@ -49,6 +54,7 @@ void loopStatsEnd(unsigned long loopStart) {
         if (count > 0) {
             unsigned long avgUs = s_totalLoopUs / count;
             unsigned long hz = (count * 1000) / (now - s_lastTimingLog);
+            s_lastHz = (uint16_t)(hz > 65535 ? 65535 : hz);
             LOG_INFO("Main", "Loop: %lu Hz, avg=%lu us, max=%lu us, n=%lu",
                      hz, avgUs, s_maxLoopUs, count);
             LOG_INFO("Main", "  M5=%lu us, Ctrl=%lu us, Motor=%lu us, WiFi=%lu us, Disp=%lu us (avg)",
@@ -79,4 +85,14 @@ void loopStatsEnd(unsigned long loopStart) {
         s_totalMotorUs = 0;
         s_lastTimingLog = now;
     }
+}
+
+uint32_t loopStatsTakeMaxSinceSample() {
+    uint32_t v = (uint32_t)s_maxSinceSampleUs;
+    s_maxSinceSampleUs = 0;
+    return v;
+}
+
+uint16_t loopStatsHz() {
+    return s_lastHz;
 }

@@ -9,6 +9,7 @@
 //   self_right.cpp   Select self-righting state machine
 //   nose_down.cpp    X nose-down balance state machine
 //   loop_stats.cpp   loop timing instrumentation
+//   robot_control.cpp mode, e-stop/lease effects, active input, telemetry
 // =============================================================================
 
 #include "sdkconfig.h"
@@ -32,6 +33,7 @@
 #include "nose_down.h"
 #include "loop_stats.h"
 #include "robot_platform.h"
+#include "robot_control.h"
 
 #include "esp_coexist.h"
 
@@ -77,6 +79,9 @@ void setup() {
 
     // Runtime params (defaults = config.h; saved values from NVS)
     paramsBegin();
+
+    // Telemetry + event rings (PSRAM), boot event
+    robotControlBegin();
 
     // Capture IMU reference orientation (robot is flat and level at boot)
     imuBegin();
@@ -130,8 +135,11 @@ void loop() {
 
     // (Drive runs on its own FreeRTOS task on CPU0 -- no update() call needed)
 
+    // 1-. Lease / e-stop / OTA effects and choice of the active input
+    robotControlPreUpdate();
+
     // 1a. Update IMU: pitch angle, upside-down detection (100Hz internally rate-limited)
-    updateIMU();
+    bool imuTicked = updateIMU();
 
     // 1a2. Push inversion flag to drive task
     g_driveManager.setInverted(g_isUpsideDown);
@@ -147,8 +155,13 @@ void loop() {
 
     // 1c. Process left stick motor control (jog + difference)
     // Skipped when self-righting or nose-down mode is active to prevent interference
+    // A link ARM_TARGET override replaces stick control while it is active.
     if (selfRightState() == SR_IDLE && noseDownState() == ND_IDLE) {
-        processStickControl();
+        if (robotArmOverrideActive()) {
+            robotApplyArmOverride();
+        } else {
+            processStickControl();
+        }
     }
 
     // 1d. Push motor tuning params to running motors if changed via web UI.
@@ -158,6 +171,9 @@ void loop() {
     g_pitchAngleForWeb = imuPitchAngle();
     g_selfRightStateForWeb = (int)selfRightState();
     g_noseDownStateForWeb = (int)noseDownState();
+
+    // 1e. Mode tracking, telemetry sample (100 Hz), events
+    robotControlPostUpdate(imuTicked);
 
     // 2. Poll CAN bus for motor feedback
     t0 = micros();

@@ -10,8 +10,14 @@
 #include "robstride_protocol.h"
 #include "settings_manager.h"
 #include "robot_platform.h"
+#include "robot_control.h"
 
+using namespace jrs;
 using namespace jrs::robot;
+
+// Last commanded positions in target space (telemetry arm_*_tgt_rad)
+static float s_lastTargetLeft = 0.0f;
+static float s_lastTargetRight = 0.0f;
 
 extern MotorManager g_motorManager;
 extern SettingsManager g_settingsManager;
@@ -144,6 +150,7 @@ static void initMotorForTrim(uint8_t motorId, bool setZero) {
 
     // Enable the motor
     g_motorManager.enableMotor(motorId);
+    recordEvent(telemetry::EV_MOTOR_INIT, (float)motorId, setZero ? 1.0f : 0.0f);
     LOG_INFO("Trim", "Init motor %d (stop%s->PP->enable, spd=%.1f accel=%.1f cur=%.1f)",
              motorId, setZero ? "->zero" : "", spdLimit, accel, curLimit);
 }
@@ -154,6 +161,11 @@ static void initMotorForTrim(uint8_t motorId, bool setZero) {
 // set mechanical zero once per boot, assuming arms start in front.
 static bool ensureMotorReady(uint8_t motorId, uint8_t& initTracker,
                              uint8_t& autoZeroTracker) {
+    // Arms held slack (e-stop, OTA, MOTORS_OFF, lease loss): no (re)init
+    if (!armsCommandAllowed()) {
+        return false;
+    }
+
     int idx = -1;
     for (int i = 0; i < g_motorManager.getMotorCount(); i++) {
         if (g_motorManager.getMotorId(i) == motorId) {
@@ -222,8 +234,9 @@ uint8_t resolveRightMotorId() {
 static void sendMotorPosition(uint8_t motorId, float position);
 
 void processTrim() {
-    // Get the first connected controller's state
-    const ControllerState& state = g_controllerManager.getState(0);
+    // Active input: first connected gamepad, or the link's virtual gamepad
+    // (disconnected while e-stopped / OTA / right after a lease loss)
+    const ControllerState& state = g_controllerManager.getActiveState();
     if (!state.connected) {
         // Safety: if controller just disconnected, stop all motors so they go slack
         if (s_controllerWasConnected) {
@@ -317,7 +330,8 @@ void processTrim() {
     }
 
     // --- Sys button: set mechanical zero on both motors (edge + debounce) ---
-    if ((miscPressed & 0x01) && (now - s_lastSysMs >= SYS_DEBOUNCE_MS)) {
+    // (link ACT_SET_ZERO arrives as a one-shot Sys request)
+    if (((miscPressed & 0x01) || robotConsumeRequest(REQ_SYS)) && (now - s_lastSysMs >= SYS_DEBOUNCE_MS)) {
         // Reset all position state FIRST so processStickControl() won't
         // immediately send a stale offset against the new zero
         g_trimTargetLeft = 0.0f;
@@ -361,6 +375,14 @@ void processTrim() {
 // is always respected, even after a motor fault/reconnect.
 // ---------------------------------------------------------------------------
 static void sendMotorPosition(uint8_t motorId, float position) {
+    if (!armsCommandAllowed()) {
+        return;
+    }
+    if (motorId == resolveLeftMotorId()) {
+        s_lastTargetLeft = position;
+    } else if (motorId == resolveRightMotorId()) {
+        s_lastTargetRight = -position;  // target space
+    }
     float spd = g_settingsManager.getMotorSpeedLimit();
     g_motorManager.writeFloatParam(motorId, RobstrideParam::PP_SPEED, spd);
     g_motorManager.writeFloatParam(motorId, RobstrideParam::LOC_REF, position);
@@ -449,7 +471,7 @@ static void processGroundSlap() {
 // R2 trigger:   interpolate from home position to trigger target
 // ---------------------------------------------------------------------------
 void processStickControl() {
-    const ControllerState& state = g_controllerManager.getState(0);
+    const ControllerState& state = g_controllerManager.getActiveState();
     if (!state.connected) {
         return;
     }
@@ -661,6 +683,35 @@ void commandArms(float leftTarget, float rightTarget) {
 
 bool armGroundSlapRunning() {
     return s_groundSlapState == GS_RUNNING;
+}
+
+void armLastTargets(float* left, float* right) {
+    *left = s_lastTargetLeft;
+    *right = s_lastTargetRight;
+}
+
+void armResetPoseState() {
+    // Same reset as self-right completion / nose-down exit
+    g_armHomePresetIndex = 0;
+    g_armBasePosition = 0.0f;
+    g_armZeroOffset = 0.0f;
+    g_trimTargetLeft = 0.0f;
+    g_trimTargetRight = 0.0f;
+}
+
+void armStopMotors(const char* reason) {
+    uint8_t leftId = resolveLeftMotorId();
+    uint8_t rightId = resolveRightMotorId();
+    if (leftId > 0) {
+        g_motorManager.stopMotor(leftId, false);
+    }
+    if (rightId > 0) {
+        g_motorManager.stopMotor(rightId, false);
+    }
+    // Force a full re-init (stop/clear -> PP mode -> enable) on the next command
+    s_trimInitLeftId = 0;
+    s_trimInitRightId = 0;
+    LOG_INFO("Trim", "%s -- stopped arm motors (L=%d R=%d)", reason, leftId, rightId);
 }
 
 // ---------------------------------------------------------------------------

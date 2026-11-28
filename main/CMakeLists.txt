@@ -15,6 +15,7 @@ set(srcs
     "nose_down.cpp"
     "loop_stats.cpp"
     "robot_platform.cpp"
+    "robot_control.cpp"
     # Portable core (host-tested in tests/native)
     "core/robot_params.cpp"
     "core/robot_telemetry.cpp"

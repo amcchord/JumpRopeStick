@@ -9,8 +9,19 @@
 #include "arm_control.h"
 #include "imu.h"
 #include "robot_platform.h"
+#include "robot_control.h"
 
+using namespace jrs;
 using namespace jrs::robot;
+
+// Balance controller internals for telemetry (valid while ND_BALANCING)
+struct BalanceTelemetry {
+    float error;
+    float pidOut;
+    float integral;
+    float ramp;
+};
+static BalanceTelemetry s_balTelem = {};
 
 // Tuning values are runtime params (main/core/robot_params.cpp); defaults are
 // the config.h ND_* / SELF_RIGHT_* constants. The balance pose is
@@ -48,7 +59,7 @@ static int s_pitchConfirmCount = 0;
 // Nose-down PID balance state machine (X button)
 // ---------------------------------------------------------------------------
 void processNoseDown() {
-    const ControllerState& state = g_controllerManager.getState(0);
+    const ControllerState& state = g_controllerManager.getActiveState();
     if (!state.connected) {
         // If controller lost during nose-down, abort
         if (s_noseDownState != ND_IDLE) {
@@ -64,7 +75,7 @@ void processNoseDown() {
 
     // Edge detection for X button (buttons bit 2 = 0x0004)
     bool xNow = (state.buttons & 0x0004) != 0;
-    bool xPressed = xNow && !s_prevXBtn;
+    bool xPressed = (xNow && !s_prevXBtn) || robotConsumeRequest(REQ_X);  // + link ACT_BALANCE_START/STOP
     s_prevXBtn = xNow;
 
     switch (s_noseDownState) {
@@ -148,6 +159,7 @@ void processNoseDown() {
                     s_pidPrevError = 0.0f;
                     s_noseDownState = ND_BALANCING;
                     LOG_INFO("NoseDown", "Pitch %.1f deg confirmed -- PID engaged, ramping arms slowly", pitchDeg);
+                    recordEvent(telemetry::EV_BALANCE_ENGAGED, imuPitchAngle());
                 }
             } else {
                 // Reset counter if pitch drops below threshold
@@ -162,6 +174,7 @@ void processNoseDown() {
                 g_armZeroOffset = 0.0f;
                 s_noseDownState = ND_IDLE;
                 LOG_INFO("NoseDown", "Timeout -- aborting, pitch was %.1f deg", pitchDeg);
+                recordEvent(telemetry::EV_TIP_TIMEOUT, imuPitchAngle());
             }
             break;
         }
@@ -173,6 +186,7 @@ void processNoseDown() {
                 float noseDownDeg = -imuPitchAngle() * (180.0f / PI);  // positive when nose is down
                 if (noseDownDeg < paramF(P_ND_LOST_DEG)) {
                     LOG_INFO("NoseDown", "Lost balance (noseDown=%.1f deg) -- re-entering tipping", noseDownDeg);
+                    recordEvent(telemetry::EV_BALANCE_LOST, imuPitchAngle());
                     commandArms(paramF(P_ND_TIP_L), paramF(P_ND_TIP_R));
                     s_noseDownMs = now;
                     s_pitchConfirmCount = 0;
@@ -271,6 +285,11 @@ void processNoseDown() {
 
             commandArms(leftTarget, rightTarget);
 
+            s_balTelem.error = error;
+            s_balTelem.pidOut = pidOut;
+            s_balTelem.integral = s_pidIntegral;
+            s_balTelem.ramp = s_rampProgress;
+
             // Periodic PID telemetry (every 250ms)
             static unsigned long s_lastBalLogMs = 0;
             if (now - s_lastBalLogMs >= 250) {
@@ -323,4 +342,15 @@ void processNoseDown() {
 
 NoseDownState noseDownState() {
     return s_noseDownState;
+}
+
+bool noseDownBalanceTelemetry(float* error, float* pidOut, float* integral, float* ramp) {
+    if (s_noseDownState != ND_BALANCING) {
+        return false;
+    }
+    *error = s_balTelem.error;
+    *pidOut = s_balTelem.pidOut;
+    *integral = s_balTelem.integral;
+    *ramp = s_balTelem.ramp;
+    return true;
 }

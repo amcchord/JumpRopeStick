@@ -23,3 +23,9 @@ void loopStatsAdd(LoopSection section, unsigned long us);
 
 // End of a loop iteration: total time, max, and the periodic 2 s log.
 void loopStatsEnd(unsigned long loopStartUs);
+
+// Longest loop iteration (us) since the previous call (telemetry loop_max_us).
+uint32_t loopStatsTakeMaxSinceSample();
+
+// Loop rate from the most recent 2 s window (Hz).
+uint16_t loopStatsHz();

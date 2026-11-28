@@ -109,6 +109,10 @@ void DriveManager::clearOverride() {
     _overrideRight = 0.0f;
 }
 
+bool DriveManager::isOverrideActive() const {
+    return _overrideActive;
+}
+
 // ---------------------------------------------------------------------------
 // LEDC initialization
 // ---------------------------------------------------------------------------
@@ -215,15 +219,11 @@ void DriveManager::driveTaskFunc(void* param) {
 
         unsigned long now = millis();
 
-        // Find the first connected controller
-        const ControllerState* activeCtrl = nullptr;
-        for (int i = 0; i < CONTROLLER_MAX_COUNT; i++) {
-            const ControllerState& state = g_controllerManager.getState(i);
-            if (state.connected) {
-                activeCtrl = &state;
-                break;
-            }
-        }
+        // Active input: first connected gamepad, or the link's virtual gamepad
+        // while it holds the control lease; disconnected while e-stopped / OTA.
+        ControllerState activeState;
+        g_controllerManager.copyActiveState(activeState);
+        const ControllerState* activeCtrl = activeState.connected ? &activeState : nullptr;
 
         uint16_t leftUs = SERVO_CENTER_US;
         uint16_t rightUs = SERVO_CENTER_US;

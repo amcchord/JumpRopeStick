@@ -8,6 +8,7 @@
 #include "controller_manager.h"
 #include "arm_control.h"
 #include "robot_platform.h"
+#include "robot_control.h"
 
 using namespace jrs::robot;
 
@@ -22,7 +23,7 @@ static bool s_prevSelectBtn = false;          // Edge detection for Select butto
 // Self-righting state machine (Select button)
 // ---------------------------------------------------------------------------
 void processSelfRight() {
-    const ControllerState& state = g_controllerManager.getState(0);
+    const ControllerState& state = g_controllerManager.getActiveState();
     if (!state.connected) {
         // If controller lost during self-right, abort
         if (s_selfRightState != SR_IDLE) {
@@ -36,7 +37,7 @@ void processSelfRight() {
 
     // Edge detection for Select button (miscButtons bit 1)
     bool selectNow = (state.miscButtons & 0x02) != 0;
-    bool selectPressed = selectNow && !s_prevSelectBtn;
+    bool selectPressed = (selectNow && !s_prevSelectBtn) || robotConsumeRequest(REQ_SELECT);  // + link ACT_SELF_RIGHT
     s_prevSelectBtn = selectNow;
 
     switch (s_selfRightState) {

@@ -41,6 +41,15 @@ void processStickControl();
 // True while the ground slap animation runs.
 bool armGroundSlapRunning();
 
+// Last commanded arm positions (target space).
+void armLastTargets(float* left, float* right);
+
+// Reset home preset, jog, zero offset and trim (as at self-right completion).
+void armResetPoseState();
+
+// Stop both arm motors (slack) and force re-init on the next command.
+void armStopMotors(const char* reason);
+
 // Push motor tuning params to running motors if changed via the web UI.
 void armPushMotorParamsIfDirty();
 

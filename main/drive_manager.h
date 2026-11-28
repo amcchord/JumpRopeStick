@@ -47,6 +47,9 @@ public:
     // Clear drive override, returning to normal controller input.
     void clearOverride();
 
+    // True while an explicit override drives the wheels.
+    bool isOverrideActive() const;
+
 private:
     bool _initialized = false;
 

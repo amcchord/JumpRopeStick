@@ -16,3 +16,7 @@ enum NoseDownState { ND_IDLE, ND_SELF_RIGHTING, ND_TIPPING, ND_BALANCING, ND_EXI
 void processNoseDown();
 
 NoseDownState noseDownState();
+
+// Balance controller internals of the last balancing tick (telemetry).
+// Returns false (outputs untouched) when not in ND_BALANCING.
+bool noseDownBalanceTelemetry(float* error, float* pidOut, float* integral, float* ramp);
