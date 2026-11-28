@@ -105,3 +105,20 @@ int WiFiManager::getRSSI() const {
 const char* WiFiManager::getSSID() const {
     return WIFI_SSID;
 }
+
+uint32_t WiFiManager::getIPv4() const {
+    if (isConnected()) {
+        return (uint32_t)WiFi.localIP();
+    }
+    return 0;
+}
+
+uint8_t WiFiManager::getStateCode() const {
+    switch (_state) {
+        case State::CONNECTING: return 1;
+        case State::CONNECTED: return isConnected() ? 2 : 3;
+        case State::DISCONNECTED: return 3;
+        case State::IDLE:
+        default: return 0;
+    }
+}

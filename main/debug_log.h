@@ -27,6 +27,11 @@ void debugLogInit();
 // Core logging function - prefer the macros below
 void debugLog(int level, const char* tag, const char* format, ...);
 
+// Optional sink for every emitted line (used to forward logs over the link).
+// Called from whichever task logged; must not block or log itself.
+typedef void (*DebugLogHook)(int level, const char* tag, const char* message);
+void debugLogSetHook(DebugLogHook hook);
+
 // ---------------------------------------------------------------------------
 // Log ring buffer for web streaming
 // ---------------------------------------------------------------------------

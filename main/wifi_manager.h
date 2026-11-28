@@ -38,6 +38,12 @@ public:
     // Returns the SSID we are configured to connect to.
     const char* getSSID() const;
 
+    // IPv4 address as uint32 in network byte order (0 if not connected).
+    uint32_t getIPv4() const;
+
+    // Link-protocol WiFi state: 0 off, 1 connecting, 2 connected, 3 disconnected.
+    uint8_t getStateCode() const;
+
 private:
     enum class State {
         IDLE,

@@ -22,6 +22,12 @@ static LogEntry s_ring[LOG_RING_SIZE];
 static volatile uint32_t s_ringSeq = 0;     // Next sequence number to assign
 static int s_ringWriteIdx = 0;              // Next slot to write into
 
+static volatile DebugLogHook s_hook = nullptr;
+
+void debugLogSetHook(DebugLogHook hook) {
+    s_hook = hook;
+}
+
 void debugLogInit() {
     Serial.begin(LOG_SERIAL_BAUD);
 
@@ -67,6 +73,11 @@ void debugLog(int level, const char* tag, const char* format, ...) {
     entry.text[LOG_ENTRY_MAX_LEN - 1] = '\0';
     s_ringSeq = s_ringSeq + 1;
     s_ringWriteIdx = (s_ringWriteIdx + 1) % LOG_RING_SIZE;
+
+    DebugLogHook hook = s_hook;
+    if (hook != nullptr) {
+        hook(level, tag, buffer);
+    }
 }
 
 uint32_t logRingGetHead() {

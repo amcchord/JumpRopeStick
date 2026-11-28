@@ -16,6 +16,9 @@ set(srcs
     "loop_stats.cpp"
     "robot_platform.cpp"
     "robot_control.cpp"
+    "ble_link.cpp"
+    "link_service.cpp"
+    "ota_manager.cpp"
     # Portable core (host-tested in tests/native)
     "core/robot_params.cpp"
     "core/robot_telemetry.cpp"
@@ -25,7 +28,8 @@ set(srcs
     "core/robot_link.cpp"
     "core/robot_util.cpp")
 
-set(requires "bluepad32" "bluepad32_arduino" "arduino" "btstack" "esp_http_server" "driver" "esp_coex" "nvs_flash")
+set(requires "bluepad32" "bluepad32_arduino" "arduino" "btstack" "esp_http_server" "driver" "esp_coex" "nvs_flash"
+    "app_update" "esp_app_format" "esp_partition" "mbedtls")
 
 idf_component_register(SRCS "${srcs}"
                     INCLUDE_DIRS "." "core" "../shared/jrs_protocol/include"

@@ -10,6 +10,9 @@
 //   nose_down.cpp    X nose-down balance state machine
 //   loop_stats.cpp   loop timing instrumentation
 //   robot_control.cpp mode, e-stop/lease effects, active input, telemetry
+//   ble_link.cpp     BTstack GATT server for the Core2 bridge
+//   link_service.cpp link dispatcher for BLE and WiFi /api/link
+//   ota_manager.cpp  OTA session (WiFi + link), rollback confirmation
 // =============================================================================
 
 #include "sdkconfig.h"
@@ -34,6 +37,9 @@
 #include "loop_stats.h"
 #include "robot_platform.h"
 #include "robot_control.h"
+#include "ble_link.h"
+#include "link_service.h"
+#include "ota_manager.h"
 
 #include "esp_coexist.h"
 
@@ -83,6 +89,9 @@ void setup() {
     // Telemetry + event rings (PSRAM), boot event
     robotControlBegin();
 
+    // OTA state (rollback pending-verify check)
+    otaManagerBegin();
+
     // Capture IMU reference orientation (robot is flat and level at boot)
     imuBegin();
 
@@ -99,6 +108,10 @@ void setup() {
 
     // Initialize Bluepad32 controller manager
     g_controllerManager.begin();
+
+    // BLE link GATT server + advertising (BTstack, next to Bluepad32)
+    bleLinkBegin();
+    linkServiceBegin();
 
     // Initialize DSHOT drive (spawns drive task on CPU0)
     g_driveManager.begin();
@@ -135,7 +148,9 @@ void loop() {
 
     // (Drive runs on its own FreeRTOS task on CPU0 -- no update() call needed)
 
-    // 1-. Lease / e-stop / OTA effects and choice of the active input
+    // 1-. Link messages (BLE + WiFi /api/link), then lease / e-stop / OTA
+    //     effects and the choice of the active input
+    linkServicePoll();
     robotControlPreUpdate();
 
     // 1a. Update IMU: pitch angle, upside-down detection (100Hz internally rate-limited)
@@ -202,6 +217,10 @@ void loop() {
 
     // Periodic motor speed parameter readback (debug)
     armPollParamReadback();
+
+    // 6. Link streams (TELEM / STATUS / EVENT / LOG / DUMP) and OTA upkeep
+    linkServicePump();
+    otaService();
 
     // Loop timing: total, max, periodic log
     loopStatsEnd(loopStart);
