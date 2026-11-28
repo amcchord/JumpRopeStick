@@ -19,7 +19,7 @@
 #include "bridge_types.h"
 #include "jrs/framing.h"
 #include "jrs/protocol.h"
-#include "telemetry_peek.h"
+#include "bridge_telemetry_peek.h"
 
 namespace jrs {
 namespace bridge {

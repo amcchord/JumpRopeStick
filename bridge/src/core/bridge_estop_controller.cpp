@@ -1,4 +1,4 @@
-#include "estop_controller.h"
+#include "bridge_estop_controller.h"
 
 namespace jrs {
 namespace bridge {

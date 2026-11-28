@@ -1,13 +1,13 @@
-// Tests for bridge/src/core/link_util and spsc_ring (target matching, backoff,
+// Tests for bridge/src/core/bridge_link_util and bridge_spsc_ring (target matching, backoff,
 // rate meter, notification ring).
 #include <atomic>
 #include <cstring>
 #include <string>
 #include <thread>
 
-#include "link_util.h"
+#include "bridge_link_util.h"
 #include "minitest.h"
-#include "spsc_ring.h"
+#include "bridge_spsc_ring.h"
 
 using namespace jrs::bridge;
 

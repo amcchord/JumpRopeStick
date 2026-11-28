@@ -22,7 +22,7 @@
 #include <stdint.h>
 
 #include "core/bridge_types.h"
-#include "core/spsc_ring.h"
+#include "core/bridge_spsc_ring.h"
 
 namespace blelink {
 

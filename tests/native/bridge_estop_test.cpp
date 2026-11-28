@@ -1,6 +1,6 @@
-// Tests for bridge/src/core/estop_controller (Core2 E-STOP / CLEAR button delivery).
+// Tests for bridge/src/core/bridge_estop_controller (Core2 E-STOP / CLEAR button delivery).
 #include "bridge_test_support.h"
-#include "estop_controller.h"
+#include "bridge_estop_controller.h"
 #include "minitest.h"
 
 using namespace jrs;

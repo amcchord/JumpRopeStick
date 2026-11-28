@@ -1,10 +1,10 @@
-// Tests for bridge/src/core/telemetry_peek (display values from TELEM / STATUS / INFO).
+// Tests for bridge/src/core/bridge_telemetry_peek (display values from TELEM / STATUS / INFO).
 #include <cstring>
 #include <string>
 
 #include "bridge_test_support.h"
 #include "minitest.h"
-#include "telemetry_peek.h"
+#include "bridge_telemetry_peek.h"
 
 using namespace jrs;
 using namespace jrs::bridge;

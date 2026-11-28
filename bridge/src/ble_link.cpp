@@ -9,7 +9,7 @@
 #include <string>
 
 #include "config.h"
-#include "core/link_util.h"
+#include "core/bridge_link_util.h"
 #include "diag_log.h"
 #include "settings.h"
 

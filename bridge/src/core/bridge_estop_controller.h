@@ -22,7 +22,7 @@
 #include <stdint.h>
 
 #include "bridge_router.h"
-#include "telemetry_peek.h"
+#include "bridge_telemetry_peek.h"
 
 namespace jrs {
 namespace bridge {

@@ -5,9 +5,9 @@
 #include <string.h>
 
 #include "config.h"
-#include "core/estop_controller.h"
-#include "core/link_util.h"
-#include "core/telemetry_peek.h"
+#include "core/bridge_estop_controller.h"
+#include "core/bridge_link_util.h"
+#include "core/bridge_telemetry_peek.h"
 #include "link_service.h"
 
 using jrs::bridge::EstopController;
