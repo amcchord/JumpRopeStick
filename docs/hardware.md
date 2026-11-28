@@ -114,3 +114,24 @@ Legacy library (M5StickCPlus2) also exists but M5Unified is recommended.
 - MPU6886: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/MPU-6886-000193+v1.1_GHIC_en.pdf
 - BM8563 RTC: https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/BM8563_V1.1_cn.pdf
 - Schematics: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/512/Sch_M5StickC_Plus2_v0.5.pdf
+
+## Arm Positions and Sign Conventions
+
+The right arm motor is mounted mirrored. Firmware works in **target space**,
+where the right motor's command is negated before it is sent
+(`sendMotorPosition(rightId, -rightTarget)`), so a symmetric pose has equal
+left/right values. All telemetry `arm_*` fields use target space.
+
+| Pose | Target space L | Target space R | Raw motor L | Raw motor R | Used by |
+|------|---------------:|---------------:|------------:|------------:|---------|
+| Front | 0.00 | 0.00 | 0.00 | 0.00 | home preset 0, A default, exit pose |
+| Straight up | −1.79 | −1.79 | −1.79 | +1.79 | home preset 1, Y default, self-right prep |
+| Back | −3.54 | −3.54 | −3.54 | +3.54 | home preset 2, B default |
+| Stand on arms | 0.65 | −4.25 | 0.65 | +4.25 | R2 target from "Up" |
+| Straight down | 1.37 | −1.37 | 1.37 | +1.37 | — |
+| Nose-down tip | −5.45 | −1.05 | −5.45 | +1.05 | `nd.tip_l/r` |
+| Nose-down balance | −3.45 | −3.45 | −3.45 | +3.45 | `nd.bal_l/r` |
+
+Radians, measured from the mechanical zero set at boot with the arms in front
+(or with the gamepad Sys button). A hand measurement from 2026-02 recorded
+"stand on arms" as L 0.55 / raw R 4.15; the firmware uses 0.65 / 4.25.
