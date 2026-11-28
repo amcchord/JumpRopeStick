@@ -19,6 +19,7 @@ set(srcs
     "ble_link.cpp"
     "link_service.cpp"
     "ota_manager.cpp"
+    "web_api.cpp"
     # Portable core (host-tested in tests/native)
     "core/robot_params.cpp"
     "core/robot_telemetry.cpp"
