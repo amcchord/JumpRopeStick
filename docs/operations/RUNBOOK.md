@@ -27,6 +27,11 @@ $PIO --version                                                      # PlatformIO
   `find . -name .DS_Store -not -path './.git/*' -delete`.
 * Fresh clone: `git submodule update --init --recursive`, then
   `cp main/secrets.example.h main/secrets.h` and fill in WiFi.
+* `Error … No such option: --ng` / `esp-idf-size exited with code 2` at the end
+  of a build is harmless: the optional size report tool doesn't accept a flag
+  the platform passes. The build still succeeds.
+* Library versions are pinned exactly in both `platformio.ini` files. After
+  changing them, `rm -rf .pio/libdeps/<env>` (or `bridge/.pio/libdeps`) and rebuild.
 * After changing `sdkconfig.defaults`, delete the generated
   `sdkconfig.m5stickc-plus2` (and `sdkconfig.m5stickc-plus2-ota`) so the
   defaults apply.

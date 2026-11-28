@@ -37,6 +37,10 @@ balance.
 | 9 | Rollback | Power-cycle within 15 s of booting a new image: it returns to the old slot |
 | 10 | BLE OTA | `jrs ota .pio/build/m5stickc-plus2/firmware.bin` works without WiFi; note the duration |
 | 11 | Balance via link | Robot set up safely: `tools/examples/balance_trial.py --via ble --seconds 10`; `bal_*` fields populated; engaged/lost events |
+| 12 | Zeroing | Power-on boot auto-zeroes with the arms in front. After `jrs` REBOOT or an OTA reboot the zero is **kept** (log: "zero kept: not a power-on reset") and Front is still front |
+| 13 | BLE gamepad + bridge | With a BLE gamepad connected alongside the bridge, the bridge keeps its link, ACKs and telemetry |
+| 14 | OTA guard | `POST /api/ota` (or `jrs ota`) while the wheels move or a state machine runs is refused (409 / `NOT_ALLOWED`) |
+| 15 | Balance rate | Compare balance feel at the new IMU-rate control with `jrs param set nd.legacy_rate 1` (old per-loop behaviour); record both runs |
 
 ## Risks and open questions
 
@@ -49,6 +53,9 @@ balance.
   the robot repeatedly went past nose-down. The "lost balance" check catches this, but a
   wrap-safe pitch estimate (complementary filter with gyro) is a good first
   improvement for robust balance.
+* The BLE link is unauthenticated (DECISIONS D10). Supervised use only.
+* The balance controller now runs at the IMU rate (D11). It is the only intentional
+  control-behaviour change; `nd.legacy_rate = 1` restores the old behaviour.
 * Opening the bridge's serial port is expected not to reset the Core2, because the host
   tools deassert DTR and RTS. This needs confirming on hardware.
 

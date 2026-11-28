@@ -61,7 +61,9 @@ as stream traffic, never as answers to their own requests.
   * TX `…0003…`, robot→host: Notify, one message per notification.
 * Advertising carries the flags and the 128-bit service UUID. The scan response carries the name
   `JRS-XXXX`, made from the last two bytes of the robot's BT address.
-* One client at a time. The bridge requests ATT MTU 517, a 11.25–15 ms
+* One client at a time, and only a connection in which the robot is the
+  **peripheral** becomes the link. Bluepad32's own central-role BLE gamepad
+  connections are ignored. The bridge requests ATT MTU 517, a 11.25–15 ms
   connection interval, LE data length 251, and a 2 s supervision timeout. The robot
   needs MTU ≥ `MIN_LINK_MTU` (160) to stream telemetry.
 * **No pairing or bonding.** The link needs no security. Bluepad32 also
@@ -116,11 +118,20 @@ Select = self-right, …).
   hold applies after `ACT_MOTORS_OFF`, clearing an e-stop, and the end of an OTA.
 * **A human always wins.** A *new* button press on a connected physical gamepad
   revokes the lease and input switches to the gamepad, with no disconnect pulse,
-  so a running state machine continues under the human's control. The link
-  cannot retake the lease until the gamepad has been idle for `link.holdoff_ms`
-  (default 2000 ms).
+  so a running state machine continues under the human's control. The buttons
+  held at takeover are masked until released, so the takeover press doesn't
+  also trigger L1, Y, X, trim and so on. Side effect: a held R1 keeps slow mode until it is
+  pressed again. If an `ARM_TARGET` override was active, the arms keep holding
+  the last commanded pose. The link cannot retake the lease until the gamepad has
+  been idle for `link.holdoff_ms` (default 2000 ms).
+* The slack hold releases only on a **neutral → active** change of arm input,
+  never on input that was already held. `ACT_MOTORS_OFF` also clears the link's
+  virtual gamepad.
 * `ARM_TARGET` and `DRIVE` are direct overrides on top of the virtual gamepad.
   They persist until the lease ends or until `ACT_ARMS_HOME` / `ACT_RELEASE`.
+  An `ARM_TARGET` with a non-finite value or |value| > `link.arm_limit_rad`
+  (default 6.5 rad) is rejected with `ACK(ST_BAD_ARG)`. It is the only
+  fire-and-forget command that ACKs a bad value.
 * Fire-and-forget motion commands normally get no reply. When one is rejected, the
   robot answers `ACK{for_type, status}` echoing its seq:
   * `ST_ESTOPPED` while e-stopped, at most 10 per second.
@@ -135,7 +146,9 @@ Select = self-right, …).
 * sets the mode to `estop`;
 * rejects every motion command with `ST_ESTOPPED` until `ACT_CLEAR_ESTOP`.
 
-It blocks the physical gamepad too. Repeats are idempotent: one `EV_ESTOP` per
+It blocks the physical gamepad too. Every latch is applied, even if a CLEAR
+arrives in the same poll. While e-stopped or in OTA, and for at least 100 ms after every latch, the wheels are held at
+exactly neutral, bypassing drive smoothing. Repeats are idempotent: one `EV_ESTOP` per
 latch. `EV_ESTOP.a` is the source: 1 = bridge screen (seq ≥ 0xFF00 or
 `arg0 == 1`), 0 = link.
 
@@ -187,11 +200,24 @@ ACTION results:
 | `MOTORS_OFF` | — (also aborts state machines) |
 | any motion action | `ST_ESTOPPED` while latched |
 
-### 3.6 OTA over the link
+### 3.6 Motion idle, reboot and OTA
 
-1. `OTA_BEGIN{size, sha256}` is allowed only when the robot is idle (mode
-   `idle`, no state machine running). The robot slackens the arm motors, enters
-   mode `ota`, and replies `ACK(ST_OK)`, or `ACK(ST_NOT_ALLOWED)` / `ACK(ST_BUSY)` if it can't start.
+**Motion idle** means: no state machine running, both wheel outputs within ±0.02, and both arm
+velocities below about 0.3 rad/s. The control loop computes it and publishes it for every task.
+
+* `REBOOT` is refused with `ST_BUSY` during OTA, `ST_ESTOPPED` while latched (clear the e-stop first),
+  and `ST_NOT_ALLOWED` unless motion idle.
+* After any reset other than power-on (software, OTA, panic or watchdog) the arms
+  are **not** auto-zeroed: the motors kept power and kept their zero.
+* For 500 ms before any scheduled reboot the robot is in mode `ota` with all input blocked.
+
+#### OTA over the link
+
+1. `OTA_BEGIN{size, sha256}` requires motion idle (e-stopped is fine). It is refused while a reboot is
+   pending. The control loop then slackens the arm motors (arms that were holding
+   a pose drop), forces the wheels neutral, and enters mode `ota`. Only then is flash
+   erased. The reply is `ACK(ST_OK)`, or `ACK(ST_NOT_ALLOWED)` / `ACK(ST_BUSY)` if it can't start.
+   WiFi `POST /api/ota` goes through the same hand-off and answers 409 if the robot isn't idle.
 2. `OTA_DATA{offset}` + bytes (≤ 504). `offset` must equal the number of bytes received so far.
    Every chunk is answered with `OTA_STATUS{received, status}`. On a mismatch the
    status is `ST_BAD_ARG`, and `received` tells the host where to resume.
@@ -202,8 +228,9 @@ ACTION results:
 4. The session aborts after 10 s with no data, on `OTA_ABORT`, or when the BLE link drops. Only the
    transport that began a session may send its DATA and END.
 
-The bootloader has app rollback enabled. A new image that doesn't reach a
-healthy state (main loop running for about 15 s) is rolled back on the next reset.
+The bootloader has app rollback enabled. A new image is marked valid once it has run
+for at least 15 s and the robot is idle with the wheels neutral; the marking writes flash, so it waits for a safe moment.
+Until then, a reset rolls back to the previous image.
 
 ## 4. Bridge behaviour (M5Stack Core2)
 

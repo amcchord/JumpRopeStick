@@ -52,8 +52,8 @@ telemetry schema JSON with its code generator, the native test harness, project
 **Verification.**
 * `tools/run_tests.sh --firmware` passes:
   * codegen check;
-  * 12 native C++ suites (framing, robot core, bridge core);
-  * 138 Python tests, including 11 end-to-end tests through the **real** bridge
+  * 13 native C++ suites (framing, robot core, bridge core);
+  * 138 Python tests (all pass, none skipped, under PlatformIO's Python with pyserial), including 11 end-to-end tests through the **real** bridge
     router and robot link session (`tests/native/harness/link_harness.cpp`);
   * robot and bridge firmware builds.
 * The e2e tests confirm the firmware param defaults equal the historic `config.h` constants,
@@ -61,8 +61,28 @@ telemetry schema JSON with its code generator, the native test harness, project
 
 | Image | Size |
 |-------|------|
-| Robot | ≈1.66 MB app, 53% of the 3 MB slot; static RAM 122 KB |
+| Robot | 1.63 MB app, 52% of the 3 MB slot; static RAM 122 KB |
 | Bridge | 906 KB flash, 80 KB static RAM |
+
+**Pre-flash review.** An independent read-only review of the robot firmware
+found 1 critical and 7 major issues, all fixed in `f6a0bc2` (DECISIONS D10, D11):
+* Auto-zero after software resets.
+* Unguarded REBOOT, and OTA starting while motors were energised, plus a WiFi erase race.
+* BLE gamepads hijacking the link connection.
+* A missed e-stop edge, and e-stops not cutting the wheels immediately.
+* The slack hold releasing on held input.
+* The human-takeover press leaking through.
+* Unchecked ARM_TARGET values.
+* Loop-rate-dependent balance math.
+
+New native tests cover each fix.
+
+**Reproducibility.** Floating library ranges resolved differently in a fresh env
+(M5GFX 0.3.0 vs 0.2.19 on the robot), so versions are now pinned exactly:
+* robot: M5GFX 0.2.19 via its git tag (no longer on the registry), M5Unified 0.2.13, ArduinoJson 7.4.2;
+* bridge: M5GFX 0.3.0, M5Unified 0.2.29, NimBLE-Arduino 2.6.0.
+
+The USB and OTA envs now produce identical images (1,630,464 B, 52% of a slot).
 
 **Not verified (no hardware attached).** Radio coexistence and throughput,
 real motors and IMU, on-device OTA and rollback, the Core2 screen and buttons.

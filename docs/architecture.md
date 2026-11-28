@@ -47,7 +47,9 @@ there is no event bus:
 3. `updateIMU()`: 100 Hz pitch, pitch rate, and upside-down detection.
 4. `processTrim()`, `processSelfRight()`, `processNoseDown()`, then stick control or the
    link `ARM_TARGET` override. These are the original state machines, moved into
-   modules unchanged except that tuning constants are now read from runtime params.
+   modules unchanged, with two differences: tuning constants are read from runtime params, and the
+   nose-down PID, arm commands and tipping confirmation run once per 100 Hz IMU tick instead of
+   every loop iteration (`nd.legacy_rate = 1` restores the old behaviour; see DECISIONS D11).
 5. `robotControlPostUpdate()`: mode tracking, events, and one telemetry sample
    per IMU tick into the PSRAM ring.
 6. CAN poll, WiFi upkeep, display (5 Hz), `linkServicePump()` (TELEM, STATUS,
@@ -66,7 +68,7 @@ there is no event bus:
 | Robot control | `robot_control.*`, `robot_platform.*` | mode, e-stop/lease/OTA effects, slack hold, telemetry recorder, events |
 | BLE link | `ble_link.*`, `jrs_link.gatt(.h)` | BTstack GATT server; RX ring (BTstack→CPU1), TX queue (CPU1→BTstack) |
 | Link service / Web API | `link_service.*`, `web_api.*` | link sessions for BLE and WiFi; `/api/*` endpoints |
-| OTA manager | `ota_manager.*` | shared OTA session (WiFi or link), SHA-256 check, rollback confirmation |
+| OTA manager | `ota_manager.*` | shared OTA session (WiFi or link); the control loop prepares each OTA start (motion-idle check, motors stopped) before any flash erase; SHA-256 check; rollback confirmation when idle |
 | Web server | `web_server.*`, `web_ui.h`, `web_config.h`, `web_log.h` | dashboard (polls `/status` at 4 Hz), settings, log viewer |
 | Settings | `settings_manager.*` | NVS button presets and motor tuning (web settings page) |
 | WiFi / display / log | `wifi_manager.*`, `display_manager.*`, `debug_log.*`, `loop_stats.*` | |
