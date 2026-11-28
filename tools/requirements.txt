@@ -1,0 +1,3 @@
+# Host tools (tools/jrs) use only the Python standard library (Python >= 3.10),
+# except the BLE path (--via ble), which talks to the Core2 bridge over USB serial:
+pyserial>=3.5  # optional; PlatformIO's ~/.platformio/penv/bin/python already has it
