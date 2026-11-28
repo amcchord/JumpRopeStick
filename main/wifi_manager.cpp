@@ -6,13 +6,26 @@
 #include "config.h"
 #include "debug_log.h"
 #include <WiFi.h>
+#include "esp_coexist.h"
 
 static const char* TAG = "WiFi";
 
-void WiFiManager::begin() {
+void WiFiManager::begin(bool enabled) {
     LOG_INFO(TAG, "Initializing WiFi...");
     LOG_INFO(TAG, "SSID: %s", WIFI_SSID);
 
+    if (!enabled) {
+        _enabled = false;
+        _state = State::IDLE;
+        WiFi.mode(WIFI_OFF);
+        LOG_INFO(TAG, "WiFi disabled (param wifi.enabled = 0)");
+        return;
+    }
+    startStation();
+}
+
+void WiFiManager::startStation() {
+    _enabled = true;
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(false);  // We handle reconnection ourselves
 
@@ -26,7 +39,32 @@ void WiFiManager::begin() {
     LOG_INFO(TAG, "Connecting...");
 }
 
+void WiFiManager::setEnabled(bool enabled) {
+    if (enabled == _enabled) {
+        return;
+    }
+    if (enabled) {
+        LOG_INFO(TAG, "WiFi enabled at runtime");
+        startStation();
+        // Re-assert the WiFi/BT coexistence preference set in setup()
+        esp_coex_preference_set(ESP_COEX_PREFER_BALANCE);
+    } else {
+        LOG_INFO(TAG, "WiFi disabled at runtime");
+        _enabled = false;
+        WiFi.disconnect(true);
+        WiFi.mode(WIFI_OFF);
+        _state = State::IDLE;
+    }
+}
+
+bool WiFiManager::isEnabled() const {
+    return _enabled;
+}
+
 void WiFiManager::loop() {
+    if (!_enabled) {
+        return;
+    }
     bool currentlyConnected = (WiFi.status() == WL_CONNECTED);
 
     switch (_state) {
@@ -104,4 +142,21 @@ int WiFiManager::getRSSI() const {
 
 const char* WiFiManager::getSSID() const {
     return WIFI_SSID;
+}
+
+uint32_t WiFiManager::getIPv4() const {
+    if (isConnected()) {
+        return (uint32_t)WiFi.localIP();
+    }
+    return 0;
+}
+
+uint8_t WiFiManager::getStateCode() const {
+    switch (_state) {
+        case State::CONNECTING: return 1;
+        case State::CONNECTED: return isConnected() ? 2 : 3;
+        case State::DISCONNECTED: return 3;
+        case State::IDLE:
+        default: return 0;
+    }
 }

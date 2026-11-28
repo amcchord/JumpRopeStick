@@ -9,8 +9,13 @@
 #include "controller_manager.h"
 #include "drive_manager.h"
 #include "motor_manager.h"
+#include "ble_link.h"
+#include "robot_control.h"
+
+#include "jrs/telemetry_schema.h"
 
 #include <M5Unified.h>
+#include <esp_app_desc.h>
 
 static const char* TAG = "Display";
 
@@ -92,8 +97,15 @@ void DisplayManager::update() {
 }
 
 void DisplayManager::drawStatusBar(int y) {
-    // WiFi status bar at the top
-    sprite.fillRect(0, y, DISPLAY_WIDTH, 26, COLOR_HEADER_BG);
+    // WiFi status bar at the top (red while e-stopped, orange during OTA)
+    uint8_t mode = robotMode();
+    uint16_t headerBg = COLOR_HEADER_BG;
+    if (mode == jrs::telemetry::MODE_ESTOP) {
+        headerBg = COLOR_ERROR;
+    } else if (mode == jrs::telemetry::MODE_OTA) {
+        headerBg = COLOR_WARN;
+    }
+    sprite.fillRect(0, y, DISPLAY_WIDTH, 26, headerBg);
 
     // WiFi indicator
     bool connected = g_wifiManager.isConnected();
@@ -115,11 +127,32 @@ void DisplayManager::drawStatusBar(int y) {
         snprintf(rssiBuf, sizeof(rssiBuf), "%ddBm", rssi);
         sprite.print(rssiBuf);
     } else {
-        sprite.setCursor(20, y + 9);
+        sprite.setCursor(20, y + 6);
         sprite.setTextColor(COLOR_WARN);
-        sprite.print("Connecting WiFi...");
+        sprite.print(g_wifiManager.isEnabled() ? "Connecting WiFi..." : "WiFi off");
     }
 
+    // Second row, right: e-stop / OTA, else BLE link state
+    sprite.setCursor(70, y + 16);
+    if (mode == jrs::telemetry::MODE_ESTOP) {
+        sprite.setTextColor(COLOR_TEXT);
+        sprite.print("E-STOP");
+    } else if (mode == jrs::telemetry::MODE_OTA) {
+        sprite.setTextColor(COLOR_TEXT);
+        sprite.print("OTA...");
+    } else if (!bleLinkStarted()) {
+        sprite.setTextColor(COLOR_TEXT_DIM);
+        sprite.print("BLE --");
+    } else if (!bleLinkConnected()) {
+        sprite.setTextColor(COLOR_TEXT_DIM);
+        sprite.print("BLE adv");
+    } else if (g_arbiter.leaseHeld()) {
+        sprite.setTextColor(COLOR_ACCENT);
+        sprite.print("BLE CTL");  // link holds the control lease
+    } else {
+        sprite.setTextColor(COLOR_OK);
+        sprite.print("BLE ok");
+    }
 }
 
 void DisplayManager::drawControllerInfo(int y) {
@@ -419,6 +452,13 @@ void DisplayManager::drawSystemInfo(int y) {
     char uptimeBuf[16];
     snprintf(uptimeBuf, sizeof(uptimeBuf), "%luh%02lum%02lus", hours, mins, secs);
     sprite.print(uptimeBuf);
+
+    // Firmware version (unobtrusive, right of the uptime)
+    char fwBuf[10];
+    snprintf(fwBuf, sizeof(fwBuf), "%s", esp_app_get_description()->version);
+    sprite.setTextColor(COLOR_TEXT_DIM);
+    sprite.setCursor(80, y);
+    sprite.print(fwBuf);
     y += 11;
 
     // Free heap

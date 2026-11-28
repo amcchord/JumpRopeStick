@@ -119,6 +119,14 @@ The main loop polls each module sequentially with no event bus or callback syste
 | **Settings Manager** | `settings_manager.h/.cpp` | NVS-persisted user settings (button presets, motor tuning parameters) |
 | **RobStride Protocol** | `robstride_protocol.h` | CAN frame ID encoding, parameter addresses, and protocol constants |
 | **Debug Log** | `debug_log.h/.cpp` | Severity-leveled serial logging (ERROR / WARN / INFO / DEBUG) |
+| **IMU** | `imu.h/.cpp` | 100 Hz pitch / gyro rate / upside-down detection |
+| **Arm Control** | `arm_control.h/.cpp` | D-pad trim, Sys zero, stick jog/spread, presets, R2 targets, Y/B/A actions, ground slap |
+| **Self-Right / Nose-Down** | `self_right.h/.cpp`, `nose_down.h/.cpp` | Select and X state machines (balance PID) |
+| **Robot Control** | `robot_control.h/.cpp` | Mode, e-stop / lease / OTA effects, active input (gamepad or link), telemetry recorder |
+| **BLE Link** | `ble_link.h/.cpp`, `jrs_link.gatt` | BTstack GATT server for the Core2 bridge (next to Bluepad32) |
+| **Link Service** | `link_service.h/.cpp`, `web_api.h/.cpp` | Link dispatcher over BLE and WiFi (`/api/*`) |
+| **OTA Manager** | `ota_manager.h/.cpp` | Firmware updates over WiFi or the link, rollback confirmation |
+| **Portable core** | `core/robot_*.h/.cpp` | Params registry, telemetry/event rings, dispatcher, lease, OTA session (host-tested in `tests/native`) |
 
 ## Project Structure
 
@@ -127,6 +135,7 @@ JumpRopeStick/
 ├── main/                          # Application source code
 │   ├── main.c                     # Bluepad32/BTstack init (runs on CPU0)
 │   ├── sketch.cpp                 # Arduino setup/loop (runs on CPU1)
+│   ├── core/                      # Portable robot logic (no Arduino/IDF; host-tested)
 │   ├── config.h                   # All compile-time configuration
 │   ├── controller_manager.h/.cpp  # Bluetooth gamepad wrapper
 │   ├── drive_manager.h/.cpp       # Servo PPM wheel drive (FreeRTOS task)
@@ -189,6 +198,35 @@ pio run -t upload
 # Monitor serial output (115200 baud)
 pio device monitor
 ```
+
+### Firmware Updates (OTA) and Partitions
+
+The flash has two 3 MB app slots (`ota_0`, `ota_1`) with bootloader rollback.
+**The first flash after switching to this partition table must be over USB**
+(`pio run -e m5stickc-plus2 -t upload`); it writes the bootloader, partition
+table and `otadata`. NVS keeps its old offset, so saved settings survive.
+
+After that, update over WiFi with the host tool:
+
+```bash
+pio run -e m5stickc-plus2-ota -t upload --upload-port http://<robot-ip>
+# = PYTHONPATH=tools python -m jrs ota --via wifi --host http://<robot-ip> .pio/build/m5stickc-plus2-ota/firmware.bin
+```
+
+Always pass `http://<ip>`: a bare IP (or `*.local`) in `upload_port` makes
+PlatformIO silently switch to `espota`. OTA is only accepted while the robot
+is idle (no state machine running); it stops the arm motors and blocks input.
+A new image that does not run its main loop for ~15 s is rolled back on the
+next reset. If `sdkconfig.m5stickc-plus2` predates
+`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`, delete it so the defaults apply.
+
+### Runtime Params and the Link
+
+Balance, self-right, drive and link tuning values are runtime params
+(`main/core/robot_params.cpp`, defaults = `config.h`). They can be read and
+set over the BLE link (Core2 bridge) or WiFi (`GET/POST /api/params`) and are
+only written to NVS by `PARAM_STORE SAVE`. Protocol: [docs/protocol.md](docs/protocol.md),
+telemetry: [docs/telemetry.md](docs/telemetry.md).
 
 ### Framework Note
 

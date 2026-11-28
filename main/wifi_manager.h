@@ -18,8 +18,13 @@
 class WiFiManager {
 public:
     // Initialize WiFi in station mode and start connecting.
-    // Reads SSID/password from config.h.
-    void begin();
+    // Reads SSID/password from config.h. With enabled = false the radio
+    // stays off until setEnabled(true) (runtime param wifi.enabled).
+    void begin(bool enabled = true);
+
+    // Turn WiFi on/off at runtime (BT gamepads + BLE link keep working).
+    void setEnabled(bool enabled);
+    bool isEnabled() const;
 
     // Must be called every loop iteration.
     // Handles reconnection with exponential backoff.
@@ -38,6 +43,12 @@ public:
     // Returns the SSID we are configured to connect to.
     const char* getSSID() const;
 
+    // IPv4 address as uint32 in network byte order (0 if not connected).
+    uint32_t getIPv4() const;
+
+    // Link-protocol WiFi state: 0 off, 1 connecting, 2 connected, 3 disconnected.
+    uint8_t getStateCode() const;
+
 private:
     enum class State {
         IDLE,
@@ -51,4 +62,7 @@ private:
     unsigned long _backoffMs = 0;
     unsigned long _connectStartMs = 0;
     bool _wasConnected = false;
+    bool _enabled = false;
+
+    void startStation();
 };

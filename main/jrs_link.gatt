@@ -1,0 +1,20 @@
+// JRS link GATT database (robot = GATT server / BLE peripheral on BTstack).
+// Spec: docs/protocol.md section 2.1. UUIDs: shared/jrs_protocol/include/jrs/protocol.h
+//
+// The generated header main/jrs_link.gatt.h is committed. Regenerate after editing:
+//   ~/.platformio/penv/bin/python components/btstack/tool/compile_gatt.py main/jrs_link.gatt main/jrs_link.gatt.h
+//
+// No GATT_DATABASE_HASH (would need pycryptodome) and no security requirements:
+// the bridge must NOT pair/encrypt (Bluepad32's SM handler disconnects LE peers
+// that complete pairing but are not gamepads).
+
+PRIMARY_SERVICE, GAP_SERVICE
+// Name is "JRS-XXXX" (built at runtime from the BT address) -> served dynamically.
+CHARACTERISTIC, GAP_DEVICE_NAME, READ | DYNAMIC
+
+// JRS link service
+PRIMARY_SERVICE, 4A520001-B1E5-4C0A-9F3E-6D6A72730000
+// RX: host -> robot. One message per write.
+CHARACTERISTIC, 4A520002-B1E5-4C0A-9F3E-6D6A72730000, WRITE | WRITE_WITHOUT_RESPONSE | DYNAMIC
+// TX: robot -> host. One message per notification.
+CHARACTERISTIC, 4A520003-B1E5-4C0A-9F3E-6D6A72730000, NOTIFY | DYNAMIC
