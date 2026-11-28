@@ -13,5 +13,5 @@ set(srcs
 set(requires "bluepad32" "bluepad32_arduino" "arduino" "btstack" "esp_http_server" "driver" "esp_coex" "nvs_flash")
 
 idf_component_register(SRCS "${srcs}"
-                    INCLUDE_DIRS "."
+                    INCLUDE_DIRS "." "../shared/jrs_protocol/include"
                     REQUIRES "${requires}")

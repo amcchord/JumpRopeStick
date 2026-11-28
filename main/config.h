@@ -7,8 +7,18 @@
 // =============================================================================
 
 // -- WiFi Credentials --------------------------------------------------------
-#define WIFI_SSID        "McLab"
-#define WIFI_PASSWORD    "gogogadget"
+// Credentials live in main/secrets.h (gitignored). Copy main/secrets.example.h
+// to main/secrets.h and fill it in. Without it the robot builds and runs, but
+// WiFi (dashboard + WiFi OTA) stays disconnected; BLE still works.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#endif
+#ifndef WIFI_SSID
+#define WIFI_SSID        ""
+#endif
+#ifndef WIFI_PASSWORD
+#define WIFI_PASSWORD    ""
+#endif
 
 // -- Pin Assignments ---------------------------------------------------------
 // Power
