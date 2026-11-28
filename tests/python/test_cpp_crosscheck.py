@@ -211,7 +211,7 @@ key("ota_chunk_517"); printf("%zu", otaChunkForMtu(517));
             self.assertEqual(self.result[f"cpp_{name}"]["frame"], encode_frame(msgs[name].encode()).hex(), name)
 
     def test_ota_chunk_note(self) -> None:
-        # otaChunkForMtu(517) = 506 would build a 514-byte message (> MAX_MESSAGE); jrs.ota caps chunks at 504.
+        # otaChunkForMtu caps at MAX_MESSAGE: 517 -> 504 (was 506 before the cap, a 514-byte message).
         self.assertEqual(self.result["ota_chunk_517"], p.ota_chunk_for_mtu(517))
         from jrs.ota import chunk_size_for
 

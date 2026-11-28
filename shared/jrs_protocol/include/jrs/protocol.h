@@ -444,9 +444,17 @@ static_assert(sizeof(BridgeStatusPayload) == 48, "wire size");
 static_assert(sizeof(BridgeScanResultPayload) == 7, "wire size");
 
 // Max bytes of OTA data per OTA_DATA message for a given ATT MTU.
+// Never exceeds MAX_MESSAGE, even for MTUs above 515 (e.g. 517 -> 504 bytes of data).
+constexpr size_t MAX_OTA_CHUNK = MAX_MESSAGE - HEADER_SIZE - sizeof(OtaDataPayload);  // 504
 inline constexpr size_t otaChunkForMtu(uint16_t mtu) {
-    return (mtu > 3 + HEADER_SIZE + sizeof(OtaDataPayload)) ? (size_t)(mtu - 3 - HEADER_SIZE - sizeof(OtaDataPayload)) : 0;
+    return (mtu > 3 + HEADER_SIZE + sizeof(OtaDataPayload))
+               ? ((size_t)(mtu - 3 - HEADER_SIZE - sizeof(OtaDataPayload)) < MAX_OTA_CHUNK
+                      ? (size_t)(mtu - 3 - HEADER_SIZE - sizeof(OtaDataPayload))
+                      : MAX_OTA_CHUNK)
+               : 0;
 }
+static_assert(otaChunkForMtu(517) == 504, "OTA chunk must respect MAX_MESSAGE");
+static_assert(otaChunkForMtu(247) == 236, "OTA chunk for MTU 247");
 
 // -----------------------------------------------------------------------------
 // Tiny message builder / reader helpers (no allocation)

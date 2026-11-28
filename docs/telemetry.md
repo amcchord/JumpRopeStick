@@ -63,7 +63,7 @@ jrs stream    --via ble  --seconds 20 -o runs/trial7.jsonl   # live record
 jrs download  --via wifi --host 192.168.1.42 -o runs/last60s.jsonl
 jrs telemetry summarize runs/trial7.jsonl     # Markdown digest: modes, stats, events
 jrs telemetry to-csv    runs/trial7.jsonl     # samples only, flags expanded to 0/1 columns
-jrs telemetry convert-legacy docs/balance.log -o telemetry/legacy/...jsonl
+jrs telemetry convert-legacy telemetry/legacy/2026-02-07_nose_down_balance.raw.log -o out.jsonl
 ```
 
 `summarize` is the intended first read for an LLM: it reports duration, gaps,
@@ -74,7 +74,7 @@ Read the full JSONL only for the window you care about.
 ## Legacy logs
 
 Before this format existed, telemetry was printed as log lines (see
-`telemetry/legacy/`). `convert-legacy` parses them into the same JSONL:
+`telemetry/legacy/`, e.g. `2026-02-07_nose_down_balance.raw.log`). `convert-legacy` parses them into the same JSONL:
 `IMU`, `NoseDown BAL:` and `Drive PPM` lines become `partial` samples with
 standard field names (degrees converted to radians), state-machine messages
 become `mode_change` events, and everything else becomes `log` records.

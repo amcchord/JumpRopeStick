@@ -719,9 +719,14 @@ PAYLOAD_FOR_TYPE: dict[int, type[Payload] | None] = {
 
 
 def ota_chunk_for_mtu(mtu: int) -> int:
-    """Max OTA data bytes per OTA_DATA message for an ATT MTU (mirror of ``otaChunkForMtu``)."""
+    """Max OTA data bytes per OTA_DATA message for an ATT MTU (mirror of ``otaChunkForMtu``).
+
+    Capped so the message never exceeds MAX_MESSAGE (517 -> 504).
+    """
     overhead = 3 + HEADER_SIZE + OtaDataPayload.wire_size()
-    return mtu - overhead if mtu > overhead else 0
+    if mtu <= overhead:
+        return 0
+    return min(mtu - overhead, MAX_MESSAGE - HEADER_SIZE - OtaDataPayload.wire_size())
 
 
 # -----------------------------------------------------------------------------

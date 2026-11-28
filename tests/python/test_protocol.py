@@ -184,7 +184,8 @@ class MessageTest(unittest.TestCase):
     def test_names_and_chunks(self) -> None:
         self.assertEqual(p.status_name(8), "ESTOPPED")
         self.assertEqual(p.msg_type_name(0x99), "0x99")
-        self.assertEqual(p.ota_chunk_for_mtu(517), 506)
+        self.assertEqual(p.ota_chunk_for_mtu(517), 504)
+        self.assertEqual(p.ota_chunk_for_mtu(247), 236)
         self.assertEqual(p.ota_chunk_for_mtu(11), 0)
 
     def test_dataclass_fields_have_formats(self) -> None:
