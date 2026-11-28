@@ -134,6 +134,29 @@ TEST(link_second_transport_is_busy) {
     CHECK_EQ(payloadOf<AckPayload>(acks[0]).for_type, MSG_HEARTBEAT);
 }
 
+TEST(link_arm_target_range_is_acked) {
+    Fx f;
+    ArmTargetPayload a{6.6f, 0.0f};  // default link.arm_limit_rad = 6.5
+    f.send(makeMsgT(MSG_ARM_TARGET, 1, a));
+    CHECK_EQ(f.lastAck().status, ST_BAD_ARG);
+    CHECK_EQ(f.lastAck().for_type, MSG_ARM_TARGET);
+    CHECK_EQ(hdr(*f.out.last()).seq, 1);
+    a = {0.0f, -6.6f};
+    f.send(makeMsgT(MSG_ARM_TARGET, 2, a));
+    CHECK_EQ(f.lastAck().status, ST_BAD_ARG);
+    CHECK_EQ(f.robot.armCalls, 0);
+    a = {6.4f, -6.4f};
+    size_t before = f.out.sent.size();
+    f.send(makeMsgT(MSG_ARM_TARGET, 3, a));
+    CHECK_EQ(f.robot.armCalls, 1);
+    CHECK_EQ(f.out.sent.size(), before);  // accepted: no reply
+    f.robot.paramsReg.set(P_LINK_ARM_LIMIT, 3.0f);
+    a = {-3.5f, 0.0f};
+    f.send(makeMsgT(MSG_ARM_TARGET, 4, a));
+    CHECK_EQ(f.lastAck().status, ST_BAD_ARG);
+    CHECK_EQ(f.robot.armCalls, 1);
+}
+
 TEST(link_arm_target_and_drive_validation) {
     Fx f;
     ArmTargetPayload a{NAN, 0.0f};
@@ -492,6 +515,57 @@ TEST(link_schema_get_chunks_reassemble) {
     SchemaGetPayload p{(uint32_t)telemetry::SCHEMA_JSON_LEN + 1};
     f.send(makeMsgT(MSG_SCHEMA_GET, 1, p));
     CHECK_EQ(f.lastAck().status, ST_BAD_ARG);
+}
+
+TEST(link_estop_and_clear_in_one_poll_still_latches) {
+    Fx f;
+    // one /api/link body: ESTOP followed by CLEAR before the loop runs
+    f.action(ACT_ESTOP, 0, 0, 1);
+    f.action(ACT_CLEAR_ESTOP, 0, 0, 2);
+    CHECK(!f.robot.arb.estopped());
+    CHECK(f.robot.arb.consumeEstopLatched());
+}
+
+TEST(link_reboot_refused_unless_motion_idle_and_not_estopped) {
+    Fx f;
+    RebootPayload p{REBOOT_MAGIC};
+    f.robot.idle = false;  // e.g. wheels turning or balance running
+    f.send(makeMsgT(MSG_REBOOT, 1, p));
+    CHECK_EQ(f.lastAck().status, ST_NOT_ALLOWED);
+    CHECK(!f.robot.rebootRequested);
+    f.robot.idle = true;
+    f.action(ACT_ESTOP, 0, 0, 2);
+    f.send(makeMsgT(MSG_REBOOT, 3, p));
+    CHECK_EQ(f.lastAck().status, ST_ESTOPPED);  // a reboot must not clear the latch
+    CHECK(!f.robot.rebootRequested);
+    f.action(ACT_CLEAR_ESTOP, 0, 0, 4);
+    uint8_t sha[32] = {};
+    CHECK_EQ(f.robot.ota.begin(10, sha, OTA_SRC_WIFI, true, f.robot.now), ST_OK);
+    f.send(makeMsgT(MSG_REBOOT, 5, p));
+    CHECK_EQ(f.lastAck().status, ST_BUSY);  // OTA in progress
+    f.robot.ota.abort(ST_FAILED, f.robot.now);
+    f.send(makeMsgT(MSG_REBOOT, 6, p));
+    CHECK_EQ(f.lastAck().status, ST_OK);
+    CHECK(f.robot.rebootRequested);
+}
+
+TEST(link_ota_begin_refused_unless_motion_idle_or_reboot_pending) {
+    Fx f;
+    OtaBeginPayload b{};
+    b.size = 100;
+    f.robot.idle = false;
+    f.send(makeMsgT(MSG_OTA_BEGIN, 1, b));
+    CHECK_EQ(f.lastAck().status, ST_NOT_ALLOWED);
+    CHECK(!f.robot.ota.active());
+    f.robot.idle = true;
+    f.robot.rebootRequested = true;  // post-OTA reboot scheduled
+    f.send(makeMsgT(MSG_OTA_BEGIN, 2, b));
+    CHECK_EQ(f.lastAck().status, ST_BUSY);
+    f.robot.rebootRequested = false;
+    // allowed while e-stopped (motors are stopped)
+    f.action(ACT_ESTOP, 0, 0, 3);
+    f.send(makeMsgT(MSG_OTA_BEGIN, 4, b));
+    CHECK_EQ(f.lastAck().status, ST_OK);
 }
 
 TEST(link_reboot_requires_magic) {

@@ -12,8 +12,10 @@
 
 enum NoseDownState { ND_IDLE, ND_SELF_RIGHTING, ND_TIPPING, ND_BALANCING, ND_EXITING };
 
-// Run the nose-down state machine (call every loop iteration).
-void processNoseDown();
+// Run the nose-down state machine (call every loop iteration). The balance
+// PID / arm commands and the tipping confirmation run only when `imuTicked`
+// (a new 100 Hz IMU sample), unless param nd.legacy_rate = 1.
+void processNoseDown(bool imuTicked);
 
 NoseDownState noseDownState();
 

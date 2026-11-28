@@ -113,6 +113,15 @@ bool DriveManager::isOverrideActive() const {
     return _overrideActive;
 }
 
+void DriveManager::setForceNeutral(bool force) {
+    _forceNeutral = force;
+}
+
+void DriveManager::forceNeutralFor(uint32_t ms) {
+    uint32_t until = (uint32_t)millis() + ms;
+    _forceNeutralUntilMs = until ? until : 1;
+}
+
 // ---------------------------------------------------------------------------
 // LEDC initialization
 // ---------------------------------------------------------------------------
@@ -287,6 +296,14 @@ void DriveManager::driveTaskFunc(void* param) {
         // filter naturally decays the output toward stop.
         smoothedLeft  += paramF(P_DRIVE_SMOOTHING) * (leftDrive  - smoothedLeft);
         smoothedRight += paramF(P_DRIVE_SMOOTHING) * (rightDrive - smoothedRight);
+
+        // Safety override (e-stop / OTA): exactly neutral now, no smoothing
+        // decay (drive.smoothing can be as low as 0.01).
+        uint32_t forceUntil = self->_forceNeutralUntilMs;
+        if (self->_forceNeutral || (forceUntil != 0 && (int32_t)((uint32_t)now - forceUntil) < 0)) {
+            smoothedLeft = 0.0f;
+            smoothedRight = 0.0f;
+        }
 
         // Convert smoothed values to servo pulse widths
         leftUs  = driveToMicroseconds(smoothedLeft);

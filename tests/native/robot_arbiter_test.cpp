@@ -118,3 +118,20 @@ TEST(arbiter_estop_latches_and_blocks) {
     CHECK_EQ(evs[0].ev.a, 1.0f);
     CHECK_EQ(evs[1].ev.code, (uint16_t)telemetry::EV_ESTOP_CLEAR);
 }
+
+TEST(arbiter_estop_latch_counted_even_if_cleared_before_the_loop_looks) {
+    Fixture f;
+    CHECK(!f.arb.consumeEstopLatched());
+    // ESTOP and CLEAR_ESTOP in the same poll (e.g. one /api/link body)
+    f.arb.estop(0, 10);
+    f.arb.clearEstop(11);
+    CHECK(!f.arb.estopped());
+    CHECK(f.arb.consumeEstopLatched());   // the loop still applies the stop
+    CHECK(!f.arb.consumeEstopLatched());  // once
+    CHECK_EQ(f.arb.estopCount(), 1u);
+    // repeats while latched are one latch
+    f.arb.estop(0, 20);
+    f.arb.estop(1, 21);
+    CHECK(f.arb.consumeEstopLatched());
+    CHECK_EQ(f.arb.estopCount(), 2u);
+}

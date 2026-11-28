@@ -67,6 +67,13 @@ void robotApplyArmOverride();
 // ---- State for other modules / tasks --------------------------------------
 uint8_t robotMode();              // telemetry::Mode (any task)
 bool robotIsIdle();               // mode == MODE_IDLE (any task)
+// Motion idle (any task; computed each loop): no state machine running,
+// wheel outputs within +-0.02, arm velocities below 0.3 rad/s. Required for
+// OTA, REBOOT, WiFi on/off and confirming new firmware.
+bool robotMotionIdle();
+// CPU1: stop arm motors, clear link overrides, force the wheels neutral.
+// Called by the OTA manager before a session opens.
+void robotPrepareForOta();
 bool robotMotorsActive();         // state machine running, arm motor enabled or wheels moving
 uint8_t robotInputSource();       // telemetry::Input
 

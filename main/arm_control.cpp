@@ -12,6 +12,8 @@
 #include "robot_platform.h"
 #include "robot_control.h"
 
+#include <esp_system.h>
+
 using namespace jrs;
 using namespace jrs::robot;
 
@@ -114,7 +116,13 @@ static const int GROUND_SLAP_TOTAL_PHASES = GROUND_SLAP_CYCLES * 2;
 //   System=0x01
 // ---------------------------------------------------------------------------
 
-static void initMotorForTrim(uint8_t motorId, bool setZero) {
+// Auto-zero on first motor init is only safe after a power-on reset.
+static bool armAutoZeroAllowed() {
+    static const bool s_allowed = (esp_reset_reason() == ESP_RST_POWERON);
+    return s_allowed;
+}
+
+static void initMotorForTrim(uint8_t motorId, bool setZero, const char* note = nullptr) {
     // Stop motor first to ensure clean RESET state, clearing any faults
     g_motorManager.stopMotor(motorId, true);
     delay(10);
@@ -150,7 +158,7 @@ static void initMotorForTrim(uint8_t motorId, bool setZero) {
 
     // Enable the motor
     g_motorManager.enableMotor(motorId);
-    recordEvent(telemetry::EV_MOTOR_INIT, (float)motorId, setZero ? 1.0f : 0.0f);
+    recordEvent(telemetry::EV_MOTOR_INIT, (float)motorId, setZero ? 1.0f : 0.0f, note);
     LOG_INFO("Trim", "Init motor %d (stop%s->PP->enable, spd=%.1f accel=%.1f cur=%.1f)",
              motorId, setZero ? "->zero" : "", spdLimit, accel, curLimit);
 }
@@ -192,11 +200,20 @@ static bool ensureMotorReady(uint8_t motorId, uint8_t& initTracker,
     }
 
     // Motor is not running (RESET after power cycle, fault, etc.) -- re-init
-    // Only set mechanical zero on the very first initialization after boot
-    bool needsZero = (autoZeroTracker != motorId);
-    initMotorForTrim(motorId, needsZero);
+    // Only set mechanical zero on the very first initialization after boot,
+    // and only after a POWER-ON reset (arms placed in front by the operator).
+    // After a software reset (OTA, REBOOT, rollback, panic, watchdog,
+    // brownout) the motors kept power and their zero while the arms may hang
+    // at any angle: keep the existing zero (Sys still re-zeroes manually).
+    bool firstInit = (autoZeroTracker != motorId);
+    bool needsZero = firstInit && armAutoZeroAllowed();
+    if (firstInit && !needsZero) {
+        LOG_WARN("Trim", "Motor %d: no auto-zero after reset reason %d -- keeping the motor's zero (press Sys to re-zero)",
+                 motorId, (int)esp_reset_reason());
+    }
+    initMotorForTrim(motorId, needsZero, (firstInit && !needsZero) ? "zero kept: not a power-on reset" : nullptr);
     initTracker = motorId;
-    if (needsZero) {
+    if (firstInit) {
         autoZeroTracker = motorId;
     }
     return true;
@@ -259,6 +276,12 @@ void processTrim() {
             g_armZeroOffset = 0.0f;
             g_armHomePresetIndex = 0;
             s_controllerWasConnected = false;
+            // Input lost (disconnect, e-stop, OTA, lease loss): a ground slap
+            // in progress is abandoned so the mode cannot stick at ground_slap.
+            if (s_groundSlapState == GS_RUNNING) {
+                s_groundSlapState = GS_IDLE;
+                LOG_INFO("Stick", "Ground slap aborted -- input lost");
+            }
         }
         s_prevDpad = 0;
         s_prevMiscButtons = 0;

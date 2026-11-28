@@ -77,6 +77,8 @@ TEST(params_pinned_ids_never_change) {
     CHECK_EQ(ParamRegistry::defByName("wifi.enabled")->id, 33);
     CHECK_EQ(ParamRegistry::defByName("motor.current")->id, 36);
     CHECK_EQ(ParamRegistry::defByName("link.holdoff_ms")->id, 37);
+    CHECK_EQ(ParamRegistry::defByName("link.arm_limit_rad")->id, 38);
+    CHECK_EQ(ParamRegistry::defByName("nd.legacy_rate")->id, 39);
 }
 
 TEST(params_defaults_equal_config_h) {
@@ -118,6 +120,8 @@ TEST(params_defaults_equal_config_h) {
     CHECK_EQ(p.get(P_MOTOR_ACCEL), MOTOR_PP_ACCELERATION);
     CHECK_EQ(p.get(P_MOTOR_CURRENT), MOTOR_CURRENT_LIMIT);
     CHECK_EQ(p.getInt(P_LINK_HOLDOFF_MS), 2000L);
+    CHECK_EQ(p.get(P_LINK_ARM_LIMIT), 6.5f);
+    CHECK_EQ(p.getInt(P_ND_LEGACY_RATE), 0L);  // controller math per 100 Hz IMU tick
 }
 
 TEST(params_set_clamps_rounds_and_rejects) {

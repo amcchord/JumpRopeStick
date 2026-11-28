@@ -60,6 +60,8 @@ const ParamDef PARAM_TABLE[PARAM_COUNT] = {
     {P_MOTOR_ACCEL,       "motor.accel",        "rad/s2", 1.0f,    500.0f,   MOTOR_PP_ACCELERATION,   F_P},
     {P_MOTOR_CURRENT,     "motor.current",      "A",      0.5f,    40.0f,    MOTOR_CURRENT_LIMIT,     F_P},
     {P_LINK_HOLDOFF_MS,   "link.holdoff_ms",    "ms",     0.0f,    10000.0f, 2000.0f,                 F_PI},
+    {P_LINK_ARM_LIMIT,    "link.arm_limit_rad", "rad",    0.0f,    POS_LIMIT, 6.5f,                   F_P},
+    {P_ND_LEGACY_RATE,    "nd.legacy_rate",     "",       0.0f,    1.0f,     0.0f,                    F_PI},
 };
 
 }  // namespace

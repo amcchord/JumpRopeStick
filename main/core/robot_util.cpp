@@ -81,5 +81,22 @@ uint32_t planTelemetryBlob(uint32_t oldest, uint32_t newest, uint32_t since, uin
     return count;
 }
 
+bool LinkConnFilter::onConnected(uint16_t handle, bool robotIsPeripheral) {
+    if (!robotIsPeripheral || handle == NONE || _handle != NONE) {
+        return false;  // gamepad (robot = central), invalid, or a link already exists
+    }
+    _gen = (uint8_t)(_gen + 1);
+    _handle = handle;
+    return true;
+}
+
+bool LinkConnFilter::onDisconnected(uint16_t handle) {
+    if (!isLink(handle)) {
+        return false;
+    }
+    _handle = NONE;
+    return true;
+}
+
 }  // namespace robot
 }  // namespace jrs

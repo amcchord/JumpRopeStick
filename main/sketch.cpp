@@ -167,8 +167,8 @@ void loop() {
     // 1b2. Process self-righting (Select button)
     processSelfRight();
 
-    // 1b3. Process nose-down balance (X button)
-    processNoseDown();
+    // 1b3. Process nose-down balance (X button); controller math per IMU tick
+    processNoseDown(imuTicked);
 
     // 1c. Process left stick motor control (jog + difference)
     // Skipped when self-righting or nose-down mode is active to prevent interference
@@ -201,8 +201,9 @@ void loop() {
     // 3. Maintain WiFi connection (handles reconnect); wifi.enabled can
     //    switch the radio off/on at runtime (link ACT_WIFI_ENABLE / PARAM_SET)
     t0 = micros();
+    //    (deferred until motion idle: WiFi.mode() stalls the loop > 100 ms)
     bool wifiWanted = paramI(P_WIFI_ENABLED) != 0;
-    if (wifiWanted != g_wifiManager.isEnabled()) {
+    if (wifiWanted != g_wifiManager.isEnabled() && robotMotionIdle()) {
         g_wifiManager.setEnabled(wifiWanted);
     }
     g_wifiManager.loop();

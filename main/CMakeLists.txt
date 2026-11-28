@@ -27,7 +27,8 @@ set(srcs
     "core/robot_arbiter.cpp"
     "core/robot_ota.cpp"
     "core/robot_link.cpp"
-    "core/robot_util.cpp")
+    "core/robot_util.cpp"
+    "core/robot_input.cpp")
 
 set(requires "bluepad32" "bluepad32_arduino" "arduino" "btstack" "esp_http_server" "driver" "esp_coex" "nvs_flash"
     "app_update" "esp_app_format" "esp_partition" "mbedtls")

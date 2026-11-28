@@ -57,3 +57,27 @@ TEST(util_plan_telemetry_blob) {
     CHECK_EQ(planTelemetryBlob(51, 150, 150, 0, &first), 0u);
     CHECK_EQ(planTelemetryBlob(51, 150, 500, 0, &first), 0u);
 }
+
+TEST(util_link_conn_filter_ignores_gamepad_connections) {
+    LinkConnFilter f;
+    CHECK(!f.connected());
+    // Bluepad32 connects a BLE gamepad: robot is the central -> not the link
+    CHECK(!f.onConnected(0x0040, false));
+    CHECK(!f.connected());
+    CHECK(!f.isLink(0x0040));
+    // The bridge connects: robot is the peripheral -> link
+    CHECK(f.onConnected(0x0041, true));
+    CHECK(f.isLink(0x0041));
+    uint8_t gen = f.generation();
+    // A second peripheral connection cannot replace the link
+    CHECK(!f.onConnected(0x0042, true));
+    CHECK(f.isLink(0x0041));
+    // The gamepad disconnecting does not end the link
+    CHECK(!f.onDisconnected(0x0040));
+    CHECK(f.isLink(0x0041));
+    CHECK(!f.isLink(LinkConnFilter::NONE));
+    CHECK(f.onDisconnected(0x0041));
+    CHECK(!f.connected());
+    CHECK(f.onConnected(0x0043, true));
+    CHECK(f.generation() != gen);
+}

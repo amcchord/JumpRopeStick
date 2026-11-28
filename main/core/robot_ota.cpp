@@ -104,6 +104,7 @@ bool OtaSession::tick(uint32_t now) {
 
 void OtaSession::finishSession(uint8_t status, uint32_t now) {
     _flash.abort();
+    _hasher.abort();
     _active = false;
     _lastStatus = status;
     if (_events) {

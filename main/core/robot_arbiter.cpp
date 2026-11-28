@@ -64,6 +64,8 @@ void ControlArbiter::sourceLost(uint8_t source, uint32_t now) {
 void ControlArbiter::estop(uint8_t reasonSource, uint32_t now) {
     if (!_estop) {
         _estop = true;
+        _estopLatched = true;
+        _estopCount++;
         record(telemetry::EV_ESTOP, (float)reasonSource, 0.0f, now);
     }
     if (_owner != SRC_NONE) {
@@ -90,6 +92,12 @@ void ControlArbiter::endLease(uint8_t reason, uint32_t now) {
 bool ControlArbiter::consumeInputLost() {
     bool v = _inputLost;
     _inputLost = false;
+    return v;
+}
+
+bool ControlArbiter::consumeEstopLatched() {
+    bool v = _estopLatched;
+    _estopLatched = false;
     return v;
 }
 

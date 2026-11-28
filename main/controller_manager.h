@@ -91,6 +91,11 @@ public:
     bool physicalNewPress() const;
     bool physicalActive() const;
 
+    // Human takeover: hide the buttons the active physical gamepad holds right
+    // now from the active input until they are released, so the press that
+    // revoked the link lease does not also act (L1, Y, X, d-pad trim, ...).
+    void swallowHeldButtons();
+
     // Static callbacks for Bluepad32 (must be static for C callback interface)
     static void onConnected(ControllerPtr ctl);
     static void onDisconnected(ControllerPtr ctl);

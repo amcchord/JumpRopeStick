@@ -56,6 +56,10 @@ public:
     virtual void fillInfo(InfoPayload& info) = 0;    // link_mtu is filled by the session
     virtual void fillStatus(StatusPayload& st) = 0;  // telem_dropped is filled by the session
     virtual bool otaActive() = 0;
+    // "Motion idle": no state machine running, wheels within +-0.02, arm
+    // velocities below ~0.3 rad/s. REBOOT and OTA_BEGIN require it.
+    virtual bool motionIdle() = 0;
+    virtual bool rebootPending() = 0;  // a reboot (e.g. after OTA_END) is scheduled
 
     // Motion inputs. Called only after the session obtained the lease.
     virtual void setVirtualGamepad(const GamepadPayload& g) = 0;
@@ -68,6 +72,7 @@ public:
     virtual uint8_t action(uint8_t action, float arg0, float arg1) = 0;
 
     virtual uint8_t paramStore(uint8_t op) = 0;  // ParamStoreOp -> Status
+    // Called only after the session checked: no OTA, not e-stopped, motion idle.
     virtual void requestReboot(uint32_t delayMs) = 0;
 
     // OTA over the link (the robot serialises these with WiFi OTA).
