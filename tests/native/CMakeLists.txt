@@ -37,3 +37,13 @@ foreach(test_src ${TEST_SOURCES})
         ${REPO_ROOT}/bridge/src/core)
     add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
+
+# End-to-end harness (not a ctest test itself): real bridge router + real robot
+# link session on stdin/stdout, driven by tests/python/test_e2e_harness.py.
+add_executable(jrs_link_harness ${CMAKE_CURRENT_SOURCE_DIR}/harness/link_harness.cpp ${CORE_SOURCES})
+target_compile_definitions(jrs_link_harness PRIVATE MINITEST_NO_MAIN=1)
+target_include_directories(jrs_link_harness PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${REPO_ROOT}/shared/jrs_protocol/include
+    ${REPO_ROOT}/main/core
+    ${REPO_ROOT}/bridge/src/core)
